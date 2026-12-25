@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Password-protect any file in your browser. The result is a single HTML file that unlocks offline in any modern browser. Nothing is uploaded.">
+<title>Protect a file</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f4f5f8;--card:#fff;--line:#e2e5eb;--line-strong:#cfd4dc;--text:#14171c;--muted:#56606e;
+  --field:#fff;--soft:#f3f5f9;--accent:#2b57e6;--accent-hover:#2149cc;--on-accent:#fff;--accent-soft:#e9eeff;
+  --ok:#157347;--ok-soft:#e4f5ec;--bad:#c0312b;--bad-soft:#fdeceb;--warn:#8f5700;--warn-soft:#fff4dc;
+  --amber:#d98a00;--shadow:0 1px 2px rgba(16,24,40,.05),0 12px 32px -12px rgba(16,24,40,.18);
+  --ring:0 0 0 3px rgba(43,87,230,.28);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0c0f13;--card:#15191f;--line:#262c35;--line-strong:#353d49;--text:#eef1f5;--muted:#9ca6b4;
+  --field:#0f1318;--soft:#1b2028;--accent:#84a2ff;--accent-hover:#9db5ff;--on-accent:#0a1026;--accent-soft:#1c2540;
+  --ok:#52d092;--ok-soft:#12291f;--bad:#ff8078;--bad-soft:#331615;--warn:#f2bb5a;--warn-soft:#2e2410;
+  --amber:#f2bb5a;--shadow:0 1px 2px rgba(0,0,0,.4),0 16px 40px -12px rgba(0,0,0,.6);
+  --ring:0 0 0 3px rgba(132,162,255,.35);
+}}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
+  -webkit-font-smoothing:antialiased;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.card{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:32px}
+@media (max-width:480px){.card{padding:24px 20px}}
+h1{font-size:22px;line-height:1.25;letter-spacing:-.015em;margin:0;font-weight:650}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:14px;line-height:1.45}
+.icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.badge{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);
+  transition:background-color .3s,color .3s,transform .3s}
+.badge .icon{width:28px;height:28px}
+.badge.ok{background:var(--ok-soft);color:var(--ok);animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+label,.label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.field{position:relative}
+input[type=text],input[type=password]{width:100%;min-height:48px;padding:11px 14px;font:inherit;font-size:16px;color:var(--text);
+  background:var(--field);border:1px solid var(--line-strong);border-radius:10px;outline:none;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:var(--muted);opacity:.75}
+input:focus-visible{border-color:var(--accent);box-shadow:var(--ring)}
+input:disabled{opacity:.6}
+.field.has-btn input{padding-right:52px}
+.field.bad input{border-color:var(--bad)}
+.field-btn{position:absolute;top:2px;right:2px;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;
+  color:var(--muted);border-radius:8px;cursor:pointer}
+.field-btn:hover{color:var(--text)}
+button{font:inherit;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:none;box-shadow:var(--ring)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:10px;
+  border:1px solid transparent;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none;
+  transition:background-color .15s,border-color .15s,transform .08s,opacity .15s}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{cursor:not-allowed;opacity:.55}
+.btn-primary{background:var(--accent);color:var(--on-accent);width:100%}
+.btn-primary:hover:not(:disabled){background:var(--accent-hover)}
+.btn-quiet{background:var(--card);color:var(--text);border-color:var(--line-strong)}
+.btn-quiet:hover:not(:disabled){background:var(--soft)}
+.btn-sm{min-height:44px;padding:0 14px;font-size:14px}
+.spinner{width:18px;height:18px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite;flex:none}
+.note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.45;background:var(--soft);color:var(--text)}
+.note .icon{margin-top:1px;color:var(--muted)}
+.note.warn{background:var(--warn-soft);color:var(--warn)}.note.warn .icon{color:inherit}
+.note.bad{background:var(--bad-soft);color:var(--bad)}.note.bad .icon{color:inherit}
+.note.ok{background:var(--ok-soft);color:var(--ok)}.note.ok .icon{color:inherit}
+.err{color:var(--bad);font-size:14px;margin-top:8px;display:flex;gap:6px;align-items:center}
+.err .icon{width:16px;height:16px}
+.bar{height:4px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--accent);border-radius:4px;transition:width .25s ease}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;line-height:1.45}
+.steps li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+  font-size:14px;font-weight:700;display:grid;place-items:center}
+.foot{margin-top:18px;font-size:13px;color:var(--muted);text-align:center;line-height:1.5;max-width:520px}
+.foot a{color:inherit}
+.shake{animation:shake .4s cubic-bezier(.36,.07,.19,.97)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+@keyframes pop{0%{transform:scale(.8)}100%{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.rise{animation:rise .3s ease both}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  .spinner{animation-duration:1.2s!important}}
+body{justify-content:flex-start;padding-top:max(32px,env(safe-area-inset-top))}
+@media (min-height:900px){body{justify-content:center}}
+.card{max-width:560px}
+.head{display:flex;gap:16px;align-items:center;margin-bottom:24px}
+.head p{margin-top:4px}
+.sec{margin-top:22px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lab-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.lab-row .small{font-weight:400}
+
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;min-height:168px;padding:24px;
+  border:1.5px dashed var(--line-strong);border-radius:14px;background:var(--soft);cursor:pointer;
+  transition:border-color .15s,background-color .15s,transform .15s}
+.drop .icon{width:36px;height:36px;color:var(--accent);margin-bottom:4px;stroke-width:1.5}
+.drop b{font-weight:600}
+.drop:hover{border-color:var(--accent)}
+.drop.over{border-color:var(--accent);border-style:solid;background:var(--accent-soft);transform:scale(1.01)}
+.drop u{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.pill{display:flex;align-items:center;gap:12px;padding:10px 6px 10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+.pill .ficon{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.pill .info{min-width:0;flex:1}
+.pill b{display:block;font-weight:600;font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill span{font-size:13px;color:var(--muted)}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--muted);border-radius:10px;cursor:pointer;flex:none}
+.icon-btn:hover{color:var(--text);background:var(--line)}
+#size-warn{margin-top:10px}
+
+.meter{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.meter i{height:5px;border-radius:5px;background:var(--line);transition:background-color .2s}
+.meter[data-l="1"] i:nth-child(1){background:var(--bad)}
+.meter[data-l="2"] i:nth-child(-n+2){background:var(--amber)}
+.meter[data-l="3"] i{background:var(--ok)}
+.meter-text{display:flex;gap:8px;justify-content:space-between;font-size:13px;margin-top:6px;color:var(--muted);min-height:20px}
+.meter-text b{font-weight:600}
+.meter-text b[data-l="1"]{color:var(--bad)}.meter-text b[data-l="2"]{color:var(--warn)}.meter-text b[data-l="3"]{color:var(--ok)}
+#confirm-wrap{margin-top:12px}
+.pw-tools{margin-top:12px}
+.ok-line{color:var(--ok);font-size:14px;margin-top:8px;display:flex;gap:6px;align-items:center}
+.ok-line .icon{width:16px;height:16px}
+
+.opt{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;padding:14px 0;border-top:1px solid var(--line)}
+.opt:last-of-type{border-bottom:1px solid var(--line)}
+.opt .txt b{display:block;font-size:15px;font-weight:600}
+.opt .txt span{font-size:13px;color:var(--muted);line-height:1.4;display:block;margin-top:2px}
+.switch{position:relative;width:48px;height:44px;flex:none;display:grid;place-items:center;cursor:pointer}
+.switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+.switch i{width:44px;height:26px;border-radius:26px;background:var(--line-strong);position:relative;transition:background-color .2s;pointer-events:none}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s}
+.switch input:checked+i{background:var(--accent)}
+.switch input:checked+i::after{transform:translateX(18px)}
+.switch input:focus-visible+i{box-shadow:var(--ring)}
+#hint-wrap{margin-top:16px}
+
+#go{margin-top:22px}
+#status{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:var(--muted)}
+#prog{margin-top:10px}
+
+.result{display:grid;gap:16px}
+.result .head{margin-bottom:4px}
+.cmp{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.cmp div{min-width:0}
+.cmp small{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.cmp b{display:block;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmp span{font-size:13px;color:var(--muted)}
+.cmp>.icon{color:var(--muted)}
+.result .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:420px){.result .actions{grid-template-columns:1fr}}
+
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  background:var(--text);color:var(--bg);font-size:14px;font-weight:600;padding:10px 16px;border-radius:999px;display:flex;gap:8px;align-items:center;
+  transition:opacity .2s,transform .2s;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast .icon{width:16px;height:16px}
+details{margin-top:18px;max-width:560px;width:100%;font-size:14px;color:var(--muted)}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details ul{margin:4px 0 0;padding-left:20px;display:grid;gap:8px;line-height:1.5}
+details b{color:var(--text);font-weight:600}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2"/></symbol>
+<symbol id="i-unlock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 7.6-1.7"/><path d="M12 14.5v2"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 2.8v5.6c0 4.4-3 8.2-7.5 9.6-4.500-1.400-7.500-5.200-7.500-9.600V5.800z"/><path d="M8.800 12.200l2.300 2.300 4.200-4.600"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M7 18.500a4.500 4.500 0 0 1-.6-8.960 5.800 5.800 0 0 1 11.300 1.200A3.900 3.900 0 0 1 17.500 18.500"/><path d="M12 19.500v-7.500"/><path d="M9 14.500l3-3 3 3"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.500 12s3.500-6.500 9.500-6.500 9.500 6.500 9.500 6.500-3.500 6.500-9.500 6.500S2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.750"/></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M4 4l16 16"/><path d="M9.900 5.800A9.700 9.700 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a16.500 16.500 0 0 1-2.700 3.500"/><path d="M6.300 7.400A16.300 16.300 0 0 0 2.500 12s3.500 6.500 9.500 6.500a9.300 9.300 0 0 0 4-.9"/><path d="M10 10.100a2.750 2.750 0 0 0 3.900 3.900"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 15.500H3z"/><path d="M12 10v4.500"/><path d="M12 17.200v.1"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500"/><path d="M12 7.700v.1"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M13.500 3H7.500A2.500 2.500 0 0 0 5 5.500v13A2.500 2.500 0 0 0 7.500 21h9a2.500 2.500 0 0 0 2.500-2.500V8.500z"/><path d="M13.500 3v5.500H19"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.500" y="8.500" width="11" height="12" rx="2"/><path d="M15.500 8.500V6a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v8.500a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.500l1.900 5.100 5.100 1.900-5.100 1.900L12 17.500l-1.900-5.100L5 10.500l5.100-1.900z"/><path d="M18.500 16v4M16.500 18h4"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.500 11l4.500 4.500 4.500-4.500"/><path d="M5 19.500h14"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13.500 6.500L19 12l-5.500 5.500"/></symbol>
+</defs></svg>
+
+<div class="card" id="nojs">
+  <div class="head">
+    <div class="badge"><svg class="icon"><use href="#i-shield"/></svg></div>
+    <div><h1>Protect a file</h1><p class="muted small">This tool needs JavaScript. Open this page in Chrome, Safari, Edge, or Firefox with JavaScript turned on.</p></div>
+  </div>
+</div>
+
+<main class="card" id="app" hidden>
+  <div id="view-form">
+    <div class="head">
+      <div class="badge"><svg class="icon"><use href="#i-shield"/></svg></div>
+      <div>
+        <h1>Protect a file</h1>
+        <p class="muted small">Encrypted in your browser. Nothing is uploaded.</p>
+      </div>
+    </div>
+
+    <input type="file" id="file" hidden>
+    <div class="drop" id="drop" role="button" tabindex="0" aria-label="Choose a file to protect">
+      <svg class="icon"><use href="#i-upload"/></svg>
+      <b>Drop a file here</b>
+      <span class="muted small">or <u>choose a file</u> from your device. Any type works.</span>
+    </div>
+    <div class="pill rise" id="pill" hidden>
+      <div class="ficon"><svg class="icon"><use href="#i-file"/></svg></div>
+      <div class="info"><b id="f-name"></b><span id="f-size"></span></div>
+      <button class="icon-btn" id="f-remove" type="button" aria-label="Remove file"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="note warn" id="size-warn" hidden><svg class="icon"><use href="#i-alert"/></svg><span id="size-warn-text"></span></div>
+
+    <div class="sec">
+      <div class="lab-row"><label for="pw">Password</label></div>
+      <div class="field has-btn" id="pw-field">
+        <input id="pw" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="At least 8 characters" aria-describedby="meter-text">
+        <button class="field-btn" id="eye" type="button" aria-label="Show password" aria-pressed="false"><svg class="icon"><use id="eye-icon" href="#i-eye"/></svg></button>
+      </div>
+      <div class="meter" id="meter" data-l="0" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="meter-text" id="meter-text" aria-live="polite"><span id="meter-tip">Longer is stronger. A few random words work well.</span><b id="meter-label"></b></div>
+
+      <div id="confirm-wrap">
+        <label for="pw2">Confirm password</label>
+        <div class="field" id="pw2-field">
+          <input id="pw2" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="pw2-msg">
+        </div>
+        <div id="pw2-msg" aria-live="polite">
+          <div class="err" id="pw2-err" hidden><svg class="icon"><use href="#i-alert"/></svg><span>Passwords do not match.</span></div>
+          <div class="ok-line" id="pw2-ok" hidden><svg class="icon"><use href="#i-check"/></svg><span>Passwords match.</span></div>
+        </div>
+      </div>
+
+      <div class="row pw-tools">
+        <button class="btn btn-quiet btn-sm" id="gen" type="button"><svg class="icon"><use href="#i-spark"/></svg>Generate strong password</button>
+        <button class="btn btn-quiet btn-sm" id="copy" type="button" disabled><svg class="icon"><use href="#i-copy"/></svg>Copy</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="opt">
+        <div class="txt"><b id="hide-label">Hide the original filename</b><span>The download is named protected-file.html and the real name stays encrypted until it is unlocked.</span></div>
+        <label class="switch"><input type="checkbox" id="hide" aria-labelledby="hide-label"><i></i></label>
+      </div>
+      <div id="hint-wrap">
+        <div class="lab-row"><label for="hint">Note for the recipient <span class="muted" style="font-weight:400">(optional)</span></label><span class="small muted" id="hint-count">0/200</span></div>
+        <div class="field"><input id="hint" type="text" maxlength="200" autocomplete="off" placeholder="e.g. Call me for the password"></div>
+        <p class="small muted" style="margin-top:6px">Visible to anyone who has the file. Never put the password here.</p>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="go" type="button" disabled>
+      <svg class="icon" id="go-icon"><use href="#i-lock"/></svg><span class="spinner" id="go-spin" hidden></span><span id="go-text">Protect file</span>
+    </button>
+    <div class="bar" id="prog" hidden><i id="prog-fill"></i></div>
+    <div class="err" id="err" role="alert" hidden><svg class="icon"><use href="#i-alert"/></svg><span id="err-text"></span></div>
+  </div>
+
+  <div class="result rise" id="view-done" hidden>
+    <div class="head">
+      <div class="badge ok"><svg class="icon"><use href="#i-check"/></svg></div>
+      <div><h1>Your file is protected</h1><p class="muted small">The download has started. Send the .html file to your recipient.</p></div>
+    </div>
+    <div class="cmp">
+      <div><small>Original</small><b id="r-in-name"></b><span id="r-in-size"></span></div>
+      <svg class="icon"><use href="#i-arrow"/></svg>
+      <div><small>Protected</small><b id="r-out-name"></b><span id="r-out-size"></span></div>
+    </div>
+    <div class="note"><svg class="icon"><use href="#i-info"/></svg>
+      <span>Share the password separately from the file, for example by phone or a different app. There is no way to recover the file if the password is lost.</span></div>
+    <div class="actions">
+      <a class="btn btn-quiet" id="r-again" href="#"><svg class="icon"><use href="#i-download"/></svg>Download again</a>
+      <button class="btn btn-primary" id="r-reset" type="button"><svg class="icon"><use href="#i-lock"/></svg>Protect Another File</button>
+    </div>
+  </div>
+
+  <div id="view-fatal" hidden>
+    <div class="head">
+      <div class="badge" style="background:var(--warn-soft);color:var(--warn)"><svg class="icon"><use href="#i-alert"/></svg></div>
+      <div><h1>This browser is not supported</h1><p class="muted small">Open this page in a current version of Chrome, Safari, Edge, or Firefox.</p></div>
+    </div>
+  </div>
+</main>
+
+<details id="how" hidden>
+  <summary><svg class="icon" style="width:16px;height:16px"><use href="#i-info"/></svg>How it works and its limits</summary>
+  <ul>
+    <li><b>Everything runs on your device.</b> This page makes no network requests after it loads, and you can save it and use it offline.</li>
+    <li><b>Encryption:</b> AES-256-GCM, with the key derived from your password by Argon2id (64 MiB, 3 passes) and a fresh random salt and nonce for every file.</li>
+    <li><b>The password is the only lock.</b> Anyone holding the file can try passwords for as long as they like, with no lockout. Use the generated password or a long passphrase.</li>
+    <li><b>Only open protected files you received from someone you trust,</b> through a channel you trust. A modified copy of the file could show a fake unlock screen.</li>
+    <li><b>Not hidden:</b> the approximate size of the file, your note, and the filename unless you choose to hide it.</li>
+    <li>Prefer the command line? <a href="https://github.com/darshan-yadav/protect-file">Get the CLI</a>, which produces the same files.</li>
+  </ul>
+</details>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><svg class="icon"><use href="#i-check"/></svg><span id="toast-text">Copied!</span></div>
+
+<script>
+/*
+ * Shared core for the encryptor page and the self-decrypting file.
+ * Pure JavaScript, no dependencies, works offline.
+ *
+ * Container format v1
+ *   header  : UTF-8 JSON, stored base64. The exact header bytes are the AES-GCM
+ *             additional data, so every field in it is tamper-evident.
+ *             {"v":1,"kdf":{"alg":"argon2id","m":KiB,"t":passes,"p":1},
+ *              "salt":b64(16),"iv":b64(12),"n":sealedBytes,"hint":"...","name":"..."}
+ *             "n" is the payload length in bytes, used to tell a truncated
+ *             download apart from a wrong password.
+ *             "hint" and "name" are optional and are the only plaintext metadata.
+ *   payload : base64( AES-256-GCM( key, iv, aad=header, inner ) ), tag appended
+ *   inner   : u32le(metaLen) || meta JSON {"name","type"} || file bytes
+ *   key     : Argon2id(NFKC(password), salt, m, t, p=1, 32 bytes)
+ */
+var PF = (function () {
+  'use strict';
+
+  var VERSION = 1;
+  var KDF_DEFAULT = { alg: 'argon2id', m: 65536, t: 3, p: 1 };
+  var KDF_LIMITS = { mMin: 8192, mMax: 262144, tMin: 1, tMax: 16 };
+  var MIN_PASSWORD = 8;
+  var MAX_HINT = 200;
+  var MAX_NAME = 255;
+  // Split so these markers appear exactly once in a built template.
+  var MARK_HEADER = '{{PF_' + 'HEADER}}';
+  var MARK_PAYLOAD = '{{PF_' + 'PAYLOAD}}';
+
+  var g = typeof globalThis !== 'undefined' ? globalThis : (typeof self !== 'undefined' ? self : this);
+  var opts = { forceFallback: false };
+
+  function PFError(code, message) {
+    var e = new Error(message);
+    e.code = code;
+    return e;
+  }
+
+  function tick() {
+    return new Promise(function (r) { setTimeout(r, 0); });
+  }
+
+  function utf8(s) { return new TextEncoder().encode(s); }
+  function fromUtf8(b) { return new TextDecoder('utf-8', { fatal: true }).decode(b); }
+
+  function randomBytes(n) {
+    if (!g.crypto || typeof g.crypto.getRandomValues !== 'function') {
+      throw PFError('UNSUPPORTED', 'No secure random number source in this browser.');
+    }
+    var b = new Uint8Array(n);
+    g.crypto.getRandomValues(b);
+    return b;
+  }
+
+  /* ------------------------------------------------------------ base64 */
+
+  var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  var B64REV = new Int8Array(256);
+  (function () {
+    for (var i = 0; i < 256; i++) B64REV[i] = -1;
+    for (var j = 0; j < 64; j++) B64REV[B64.charCodeAt(j)] = j;
+  })();
+
+  // Encodes in slices so no call ever receives a huge argument list.
+  // Returns an array of base64 strings, each a whole number of 4-char groups.
+  function b64encodeParts(bytes) {
+    var out = [];
+    var STEP = 24576; // multiple of 3
+    for (var i = 0; i < bytes.length; i += STEP) {
+      out.push(btoa(String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + STEP, bytes.length)))));
+    }
+    return out;
+  }
+
+  function b64encode(bytes) { return b64encodeParts(bytes).join(''); }
+
+  // Streaming decoder. Skips anything outside the alphabet (line breaks added
+  // by mail gateways, for example), so it never needs a cleaned-up copy.
+  async function b64decode(text, yieldEvery) {
+    var n = text.length;
+    var out = new Uint8Array(Math.floor(n * 3 / 4) + 3);
+    var o = 0, acc = 0, bits = 0, c, v;
+    var next = yieldEvery ? yieldEvery : Infinity;
+    for (var i = 0; i < n; i++) {
+      c = text.charCodeAt(i);
+      v = c < 256 ? B64REV[c] : -1;
+      if (v < 0) continue;
+      acc = (acc << 6) | v;
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        out[o++] = (acc >>> bits) & 0xff;
+      }
+      if (i >= next) { next += yieldEvery; await tick(); }
+    }
+    return out.subarray(0, o);
+  }
+
+  function b64decodeSmall(text) {
+    var bin = atob(text);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  /* ------------------------------------------------------------ BLAKE2b */
+
+  // 64-bit words are stored as (low, high) pairs of 32-bit values.
+  var B2_IV = new Uint32Array([
+    0xF3BCC908, 0x6A09E667, 0x84CAA73B, 0xBB67AE85, 0xFE94F82B, 0x3C6EF372, 0x5F1D36F1, 0xA54FF53A,
+    0xADE682D1, 0x510E527F, 0x2B3E6C1F, 0x9B05688C, 0xFB41BD6B, 0x1F83D9AB, 0x137E2179, 0x5BE0CD19
+  ]);
+  var B2_SIGMA = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3],
+    [11, 8, 12, 0, 5, 2, 15, 13, 10, 14, 3, 6, 7, 1, 9, 4],
+    [7, 9, 3, 1, 13, 12, 11, 14, 2, 6, 5, 10, 4, 0, 15, 8],
+    [9, 0, 5, 7, 2, 4, 10, 15, 14, 1, 11, 12, 6, 8, 3, 13],
+    [2, 12, 6, 10, 0, 11, 8, 3, 4, 13, 7, 5, 15, 14, 1, 9],
+    [12, 5, 1, 15, 14, 13, 4, 10, 0, 7, 6, 3, 9, 2, 8, 11],
+    [13, 11, 7, 14, 12, 1, 3, 9, 5, 0, 15, 4, 8, 6, 2, 10],
+    [6, 15, 14, 9, 11, 3, 0, 8, 12, 2, 13, 7, 1, 4, 10, 5],
+    [10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0],
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3]
+  ];
+  var b2v = new Uint32Array(32);
+  var b2m = new Uint32Array(32);
+
+  function b2G(v, a, b, c, d, xl, xh, yl, yh) {
+    var al = v[a], ah = v[a + 1], bl = v[b], bh = v[b + 1];
+    var cl = v[c], ch = v[c + 1], dl = v[d], dh = v[d + 1], t, u;
+    t = al + bl + xl; al = t >>> 0; ah = (ah + bh + xh + ((t / 4294967296) | 0)) >>> 0;
+    t = dl ^ al; dl = (dh ^ ah) >>> 0; dh = t >>> 0;
+    t = cl + dl; cl = t >>> 0; ch = (ch + dh + ((t / 4294967296) | 0)) >>> 0;
+    t = bl ^ cl; u = bh ^ ch; bl = ((t >>> 24) | (u << 8)) >>> 0; bh = ((u >>> 24) | (t << 8)) >>> 0;
+    t = al + bl + yl; al = t >>> 0; ah = (ah + bh + yh + ((t / 4294967296) | 0)) >>> 0;
+    t = dl ^ al; u = dh ^ ah; dl = ((t >>> 16) | (u << 16)) >>> 0; dh = ((u >>> 16) | (t << 16)) >>> 0;
+    t = cl + dl; cl = t >>> 0; ch = (ch + dh + ((t / 4294967296) | 0)) >>> 0;
+    t = bl ^ cl; u = bh ^ ch; bl = ((t << 1) | (u >>> 31)) >>> 0; bh = ((u << 1) | (t >>> 31)) >>> 0;
+    v[a] = al; v[a + 1] = ah; v[b] = bl; v[b + 1] = bh;
+    v[c] = cl; v[c + 1] = ch; v[d] = dl; v[d + 1] = dh;
+  }
+
+  function b2compress(h, block, off, t, last) {
+    var v = b2v, m = b2m, i, s;
+    for (i = 0; i < 32; i++) {
+      var p = off + i * 4;
+      m[i] = (block[p] | (block[p + 1] << 8) | (block[p + 2] << 16) | (block[p + 3] << 24)) >>> 0;
+    }
+    for (i = 0; i < 16; i++) { v[i] = h[i]; v[i + 16] = B2_IV[i]; }
+    v[24] ^= t >>> 0;
+    v[25] ^= (t / 4294967296) >>> 0;
+    if (last) { v[28] = ~v[28]; v[29] = ~v[29]; }
+    for (i = 0; i < 12; i++) {
+      s = B2_SIGMA[i];
+      b2G(v, 0, 8, 16, 24, m[s[0] * 2], m[s[0] * 2 + 1], m[s[1] * 2], m[s[1] * 2 + 1]);
+      b2G(v, 2, 10, 18, 26, m[s[2] * 2], m[s[2] * 2 + 1], m[s[3] * 2], m[s[3] * 2 + 1]);
+      b2G(v, 4, 12, 20, 28, m[s[4] * 2], m[s[4] * 2 + 1], m[s[5] * 2], m[s[5] * 2 + 1]);
+      b2G(v, 6, 14, 22, 30, m[s[6] * 2], m[s[6] * 2 + 1], m[s[7] * 2], m[s[7] * 2 + 1]);
+      b2G(v, 0, 10, 20, 30, m[s[8] * 2], m[s[8] * 2 + 1], m[s[9] * 2], m[s[9] * 2 + 1]);
+      b2G(v, 2, 12, 22, 24, m[s[10] * 2], m[s[10] * 2 + 1], m[s[11] * 2], m[s[11] * 2 + 1]);
+      b2G(v, 4, 14, 16, 26, m[s[12] * 2], m[s[12] * 2 + 1], m[s[13] * 2], m[s[13] * 2 + 1]);
+      b2G(v, 6, 8, 18, 28, m[s[14] * 2], m[s[14] * 2 + 1], m[s[15] * 2], m[s[15] * 2 + 1]);
+    }
+    for (i = 0; i < 16; i++) h[i] ^= v[i] ^ v[i + 16];
+  }
+
+  function blake2b(input, outlen) {
+    var h = new Uint32Array(B2_IV);
+    h[0] ^= 0x01010000 ^ outlen;
+    var n = input.length, pos = 0;
+    while (n - pos > 128) {
+      b2compress(h, input, pos, pos + 128, false);
+      pos += 128;
+    }
+    var lastBlock = new Uint8Array(128);
+    lastBlock.set(input.subarray(pos));
+    b2compress(h, lastBlock, 0, n, true);
+    lastBlock.fill(0);
+    var out = new Uint8Array(outlen);
+    for (var i = 0; i < outlen; i++) out[i] = (h[i >> 2] >>> (8 * (i & 3))) & 0xff;
+    return out;
+  }
+
+  /* ------------------------------------------------------------ Argon2id */
+
+  function le32(n) { return new Uint8Array([n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff]); }
+
+  function concat(list) {
+    var n = 0, i;
+    for (i = 0; i < list.length; i++) n += list[i].length;
+    var out = new Uint8Array(n), o = 0;
+    for (i = 0; i < list.length; i++) { out.set(list[i], o); o += list[i].length; }
+    return out;
+  }
+
+  // Variable-length hash H' from RFC 9106 section 3.3.
+  function hprime(input, outlen) {
+    var first = concat([le32(outlen), input]);
+    if (outlen <= 64) return blake2b(first, outlen);
+    var out = new Uint8Array(outlen);
+    var r = Math.ceil(outlen / 32) - 2;
+    var v = blake2b(first, 64);
+    out.set(v.subarray(0, 32), 0);
+    for (var i = 1; i < r; i++) {
+      v = blake2b(v, 64);
+      out.set(v.subarray(0, 32), i * 32);
+    }
+    v = blake2b(v, outlen - 32 * r);
+    out.set(v, r * 32);
+    return out;
+  }
+
+  // BlaMka round function: a = a + b + 2 * low32(a) * low32(b), on (low, high) pairs.
+  function aG(v, a, b, c, d) {
+    var al = v[a], ah = v[a + 1], bl = v[b], bh = v[b + 1];
+    var cl = v[c], ch = v[c + 1], dl = v[d], dh = v[d + 1];
+    var x0, x1, y0, y1, mid, lo, ml, mh, t, u;
+
+    x0 = al & 0xffff; x1 = al >>> 16; y0 = bl & 0xffff; y1 = bl >>> 16;
+    mid = x0 * y1 + x1 * y0; lo = x0 * y0 + (mid & 0xffff) * 65536;
+    ml = lo >>> 0; mh = x1 * y1 + ((mid / 65536) >>> 0) + (lo >= 4294967296 ? 1 : 0);
+    t = al + bl + ((ml << 1) >>> 0);
+    al = t >>> 0; ah = (ah + bh + ((mh << 1) | (ml >>> 31)) + ((t / 4294967296) | 0)) >>> 0;
+
+    t = dl ^ al; dl = (dh ^ ah) >>> 0; dh = t >>> 0;
+
+    x0 = cl & 0xffff; x1 = cl >>> 16; y0 = dl & 0xffff; y1 = dl >>> 16;
+    mid = x0 * y1 + x1 * y0; lo = x0 * y0 + (mid & 0xffff) * 65536;
+    ml = lo >>> 0; mh = x1 * y1 + ((mid / 65536) >>> 0) + (lo >= 4294967296 ? 1 : 0);
+    t = cl + dl + ((ml << 1) >>> 0);
+    cl = t >>> 0; ch = (ch + dh + ((mh << 1) | (ml >>> 31)) + ((t / 4294967296) | 0)) >>> 0;
+
+    t = bl ^ cl; u = bh ^ ch; bl = ((t >>> 24) | (u << 8)) >>> 0; bh = ((u >>> 24) | (t << 8)) >>> 0;
+
+    x0 = al & 0xffff; x1 = al >>> 16; y0 = bl & 0xffff; y1 = bl >>> 16;
+    mid = x0 * y1 + x1 * y0; lo = x0 * y0 + (mid & 0xffff) * 65536;
+    ml = lo >>> 0; mh = x1 * y1 + ((mid / 65536) >>> 0) + (lo >= 4294967296 ? 1 : 0);
+    t = al + bl + ((ml << 1) >>> 0);
+    al = t >>> 0; ah = (ah + bh + ((mh << 1) | (ml >>> 31)) + ((t / 4294967296) | 0)) >>> 0;
+
+    t = dl ^ al; u = dh ^ ah; dl = ((t >>> 16) | (u << 16)) >>> 0; dh = ((u >>> 16) | (t << 16)) >>> 0;
+
+    x0 = cl & 0xffff; x1 = cl >>> 16; y0 = dl & 0xffff; y1 = dl >>> 16;
+    mid = x0 * y1 + x1 * y0; lo = x0 * y0 + (mid & 0xffff) * 65536;
+    ml = lo >>> 0; mh = x1 * y1 + ((mid / 65536) >>> 0) + (lo >= 4294967296 ? 1 : 0);
+    t = cl + dl + ((ml << 1) >>> 0);
+    cl = t >>> 0; ch = (ch + dh + ((mh << 1) | (ml >>> 31)) + ((t / 4294967296) | 0)) >>> 0;
+
+    t = bl ^ cl; u = bh ^ ch; bl = ((t << 1) | (u >>> 31)) >>> 0; bh = ((u << 1) | (t >>> 31)) >>> 0;
+
+    v[a] = al; v[a + 1] = ah; v[b] = bl; v[b + 1] = bh;
+    v[c] = cl; v[c + 1] = ch; v[d] = dl; v[d + 1] = dh;
+  }
+
+  var aR = new Uint32Array(256);
+  var aZ = new Uint32Array(256);
+
+  // out = (withXor ? out : 0) ^ R ^ P(R), where R = X ^ Y. Blocks are 256 u32.
+  function fillBlock(X, xo, Y, yo, O, oo, withXor) {
+    var R = aR, Z = aZ, i, b, c;
+    for (i = 0; i < 256; i++) { R[i] = X[xo + i] ^ Y[yo + i]; Z[i] = R[i]; }
+    for (b = 0; b < 256; b += 32) {
+      aG(Z, b, b + 8, b + 16, b + 24);
+      aG(Z, b + 2, b + 10, b + 18, b + 26);
+      aG(Z, b + 4, b + 12, b + 20, b + 28);
+      aG(Z, b + 6, b + 14, b + 22, b + 30);
+      aG(Z, b, b + 10, b + 20, b + 30);
+      aG(Z, b + 2, b + 12, b + 22, b + 24);
+      aG(Z, b + 4, b + 14, b + 16, b + 26);
+      aG(Z, b + 6, b + 8, b + 18, b + 28);
+    }
+    for (c = 0; c < 32; c += 4) {
+      aG(Z, c, c + 64, c + 128, c + 192);
+      aG(Z, c + 2, c + 66, c + 130, c + 194);
+      aG(Z, c + 32, c + 96, c + 160, c + 224);
+      aG(Z, c + 34, c + 98, c + 162, c + 226);
+      aG(Z, c, c + 66, c + 160, c + 226);
+      aG(Z, c + 2, c + 96, c + 162, c + 192);
+      aG(Z, c + 32, c + 98, c + 128, c + 194);
+      aG(Z, c + 34, c + 64, c + 130, c + 224);
+    }
+    if (withXor) { for (i = 0; i < 256; i++) O[oo + i] ^= R[i] ^ Z[i]; }
+    else { for (i = 0; i < 256; i++) O[oo + i] = R[i] ^ Z[i]; }
+  }
+
+  function mulhi(a, b) {
+    var a0 = a & 0xffff, a1 = a >>> 16, b0 = b & 0xffff, b1 = b >>> 16;
+    var mid = a0 * b1 + a1 * b0 + Math.floor((a0 * b0) / 65536);
+    return a1 * b1 + Math.floor(mid / 65536);
+  }
+
+  function bytesToBlock(bytes, mem, off) {
+    for (var i = 0; i < 256; i++) {
+      var p = i * 4;
+      mem[off + i] = (bytes[p] | (bytes[p + 1] << 8) | (bytes[p + 2] << 16) | (bytes[p + 3] << 24)) >>> 0;
+    }
+  }
+
+  // Argon2id v1.3, single lane (p = 1). Yields to the event loop between segments.
+  async function argon2id(password, salt, mKib, passes, outlen, onProgress) {
+    var segLen = Math.floor(mKib / 4);
+    var q = segLen * 4; // lane length in blocks
+    if (segLen < 2) throw PFError('CORRUPT', 'Invalid key derivation settings.');
+    var h0 = blake2b(concat([
+      le32(1), le32(outlen), le32(mKib), le32(passes), le32(0x13), le32(2),
+      le32(password.length), password, le32(salt.length), salt, le32(0), le32(0)
+    ]), 64);
+
+    var mem;
+    try { mem = new Uint32Array(q * 256); }
+    catch (e) { throw PFError('MEMORY', 'Not enough memory available to unlock this file on this device.'); }
+
+    var seed = new Uint8Array(72);
+    seed.set(h0, 0);
+    seed.set(le32(0), 64); seed.set(le32(0), 68);
+    bytesToBlock(hprime(seed, 1024), mem, 0);
+    seed.set(le32(1), 64);
+    bytesToBlock(hprime(seed, 1024), mem, 256);
+    seed.fill(0); h0.fill(0);
+
+    var zero = new Uint32Array(256), input = new Uint32Array(256), addr = new Uint32Array(256);
+    var total = passes * 4, done = 0;
+
+    for (var pass = 0; pass < passes; pass++) {
+      for (var slice = 0; slice < 4; slice++) {
+        var indep = pass === 0 && slice < 2;
+        if (indep) {
+          input.fill(0);
+          input[0] = pass; input[2] = 0; input[4] = slice; input[6] = q; input[8] = passes; input[10] = 2;
+        }
+        var start = 0;
+        if (pass === 0 && slice === 0) {
+          start = 2;
+          if (indep) {
+            input[12]++;
+            fillBlock(zero, 0, input, 0, addr, 0, false);
+            fillBlock(zero, 0, addr, 0, addr, 0, false);
+          }
+        }
+        var cur = slice * segLen + start;
+        for (var i = start; i < segLen; i++, cur++) {
+          var prev = cur === 0 ? q - 1 : cur - 1;
+          var j1;
+          if (indep) {
+            if (i % 128 === 0) {
+              input[12]++;
+              fillBlock(zero, 0, input, 0, addr, 0, false);
+              fillBlock(zero, 0, addr, 0, addr, 0, false);
+            }
+            j1 = addr[(i % 128) * 2];
+          } else {
+            j1 = mem[prev * 256];
+          }
+          var area = pass === 0 ? slice * segLen + i - 1 : q - segLen + i - 1;
+          var rel = area - 1 - mulhi(area, mulhi(j1, j1));
+          var startPos = (pass !== 0 && slice !== 3) ? (slice + 1) * segLen : 0;
+          var ref = (startPos + rel) % q;
+          fillBlock(mem, prev * 256, mem, ref * 256, mem, cur * 256, pass !== 0);
+        }
+        done++;
+        if (onProgress) onProgress(done / total);
+        await tick();
+      }
+    }
+
+    var last = new Uint8Array(1024), base = (q - 1) * 256;
+    for (var k = 0; k < 256; k++) {
+      var w = mem[base + k];
+      last[k * 4] = w & 0xff; last[k * 4 + 1] = (w >>> 8) & 0xff;
+      last[k * 4 + 2] = (w >>> 16) & 0xff; last[k * 4 + 3] = (w >>> 24) & 0xff;
+    }
+    var out = hprime(last, outlen);
+    last.fill(0); mem.fill(0); aR.fill(0); aZ.fill(0);
+    return out;
+  }
+
+  /* ------------------------------------------------------------ AES-256-GCM (pure JS) */
+
+  var SBOX = new Uint8Array(256);
+  var T0 = new Uint32Array(256), T1 = new Uint32Array(256), T2 = new Uint32Array(256), T3 = new Uint32Array(256);
+  (function () {
+    var p = 1, q = 1, x, s, s2, s3, t;
+    do {
+      p = (p ^ (p << 1) ^ ((p & 0x80) ? 0x1b : 0)) & 0xff;
+      q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 0xff;
+      if (q & 0x80) q ^= 0x09;
+      x = q ^ ((q << 1) | (q >>> 7)) ^ ((q << 2) | (q >>> 6)) ^ ((q << 3) | (q >>> 5)) ^ ((q << 4) | (q >>> 4));
+      SBOX[p] = (x ^ 0x63) & 0xff;
+    } while (p !== 1);
+    SBOX[0] = 0x63;
+    for (var i = 0; i < 256; i++) {
+      s = SBOX[i];
+      s2 = ((s << 1) ^ ((s & 0x80) ? 0x11b : 0)) & 0xff;
+      s3 = s2 ^ s;
+      t = ((s2 << 24) | (s << 16) | (s << 8) | s3) >>> 0;
+      T0[i] = t;
+      T1[i] = ((t >>> 8) | (t << 24)) >>> 0;
+      T2[i] = ((t >>> 16) | (t << 16)) >>> 0;
+      T3[i] = ((t >>> 24) | (t << 8)) >>> 0;
+    }
+  })();
+
+  function subWord(w) {
+    return ((SBOX[w >>> 24] << 24) | (SBOX[(w >>> 16) & 0xff] << 16) | (SBOX[(w >>> 8) & 0xff] << 8) | SBOX[w & 0xff]) >>> 0;
+  }
+
+  function aesExpand256(key) {
+    var w = new Uint32Array(60), i, t, rcon = 1;
+    for (i = 0; i < 8; i++) {
+      w[i] = ((key[i * 4] << 24) | (key[i * 4 + 1] << 16) | (key[i * 4 + 2] << 8) | key[i * 4 + 3]) >>> 0;
+    }
+    for (i = 8; i < 60; i++) {
+      t = w[i - 1];
+      if (i % 8 === 0) {
+        t = (subWord(((t << 8) | (t >>> 24)) >>> 0) ^ (rcon << 24)) >>> 0;
+        rcon = ((rcon << 1) ^ ((rcon & 0x80) ? 0x11b : 0)) & 0xff;
+      } else if (i % 8 === 4) {
+        t = subWord(t);
+      }
+      w[i] = (w[i - 8] ^ t) >>> 0;
+    }
+    return w;
+  }
+
+  // Encrypts the block held in b[0..3] in place.
+  function aesBlock(rk, b) {
+    var s0 = b[0] ^ rk[0], s1 = b[1] ^ rk[1], s2 = b[2] ^ rk[2], s3 = b[3] ^ rk[3];
+    var t0, t1, t2, t3, k = 4;
+    for (var r = 1; r < 14; r++) {
+      t0 = T0[s0 >>> 24] ^ T1[(s1 >>> 16) & 0xff] ^ T2[(s2 >>> 8) & 0xff] ^ T3[s3 & 0xff] ^ rk[k];
+      t1 = T0[s1 >>> 24] ^ T1[(s2 >>> 16) & 0xff] ^ T2[(s3 >>> 8) & 0xff] ^ T3[s0 & 0xff] ^ rk[k + 1];
+      t2 = T0[s2 >>> 24] ^ T1[(s3 >>> 16) & 0xff] ^ T2[(s0 >>> 8) & 0xff] ^ T3[s1 & 0xff] ^ rk[k + 2];
+      t3 = T0[s3 >>> 24] ^ T1[(s0 >>> 16) & 0xff] ^ T2[(s1 >>> 8) & 0xff] ^ T3[s2 & 0xff] ^ rk[k + 3];
+      s0 = t0; s1 = t1; s2 = t2; s3 = t3; k += 4;
+    }
+    b[0] = (((SBOX[s0 >>> 24] << 24) | (SBOX[(s1 >>> 16) & 0xff] << 16) | (SBOX[(s2 >>> 8) & 0xff] << 8) | SBOX[s3 & 0xff]) ^ rk[k]) >>> 0;
+    b[1] = (((SBOX[s1 >>> 24] << 24) | (SBOX[(s2 >>> 16) & 0xff] << 16) | (SBOX[(s3 >>> 8) & 0xff] << 8) | SBOX[s0 & 0xff]) ^ rk[k + 1]) >>> 0;
+    b[2] = (((SBOX[s2 >>> 24] << 24) | (SBOX[(s3 >>> 16) & 0xff] << 16) | (SBOX[(s0 >>> 8) & 0xff] << 8) | SBOX[s1 & 0xff]) ^ rk[k + 2]) >>> 0;
+    b[3] = (((SBOX[s3 >>> 24] << 24) | (SBOX[(s0 >>> 16) & 0xff] << 16) | (SBOX[(s1 >>> 8) & 0xff] << 8) | SBOX[s2 & 0xff]) ^ rk[k + 3]) >>> 0;
+  }
+
+  var GH_LAST4 = [0x0000, 0x1c20, 0x3840, 0x2460, 0x7080, 0x6ca0, 0x48c0, 0x54e0,
+    0xe100, 0xfd20, 0xd940, 0xc560, 0x9180, 0x8da0, 0xa9c0, 0xb5e0];
+
+  function ghashTable(h) {
+    var HT = new Uint32Array(64), v0 = h[0], v1 = h[1], v2 = h[2], v3 = h[3], i, j, t;
+    HT[32] = v0; HT[33] = v1; HT[34] = v2; HT[35] = v3;
+    for (i = 4; i > 0; i >>= 1) {
+      t = (v3 & 1) ? 0xe1000000 : 0;
+      v3 = ((v3 >>> 1) | (v2 << 31)) >>> 0;
+      v2 = ((v2 >>> 1) | (v1 << 31)) >>> 0;
+      v1 = ((v1 >>> 1) | (v0 << 31)) >>> 0;
+      v0 = ((v0 >>> 1) ^ t) >>> 0;
+      HT[i * 4] = v0; HT[i * 4 + 1] = v1; HT[i * 4 + 2] = v2; HT[i * 4 + 3] = v3;
+    }
+    for (i = 2; i <= 8; i *= 2) {
+      for (j = 1; j < i; j++) {
+        HT[(i + j) * 4] = HT[i * 4] ^ HT[j * 4];
+        HT[(i + j) * 4 + 1] = HT[i * 4 + 1] ^ HT[j * 4 + 1];
+        HT[(i + j) * 4 + 2] = HT[i * 4 + 2] ^ HT[j * 4 + 2];
+        HT[(i + j) * 4 + 3] = HT[i * 4 + 3] ^ HT[j * 4 + 3];
+      }
+    }
+    return HT;
+  }
+
+  // y = y * H in GF(2^128)
+  function ghashMul(y, HT) {
+    var z0, z1, z2, z3, rem, n, i, w, byte;
+    n = (y[3] & 0xf) * 4;
+    z0 = HT[n]; z1 = HT[n + 1]; z2 = HT[n + 2]; z3 = HT[n + 3];
+    for (i = 15; i >= 0; i--) {
+      w = y[i >> 2];
+      byte = (w >>> (24 - 8 * (i & 3))) & 0xff;
+      if (i !== 15) {
+        rem = z3 & 0xf;
+        z3 = (z3 >>> 4) | (z2 << 28); z2 = (z2 >>> 4) | (z1 << 28); z1 = (z1 >>> 4) | (z0 << 28);
+        z0 = (z0 >>> 4) ^ (GH_LAST4[rem] << 16);
+        n = (byte & 0xf) * 4;
+        z0 ^= HT[n]; z1 ^= HT[n + 1]; z2 ^= HT[n + 2]; z3 ^= HT[n + 3];
+      }
+      rem = z3 & 0xf;
+      z3 = (z3 >>> 4) | (z2 << 28); z2 = (z2 >>> 4) | (z1 << 28); z1 = (z1 >>> 4) | (z0 << 28);
+      z0 = (z0 >>> 4) ^ (GH_LAST4[rem] << 16);
+      n = (byte >>> 4) * 4;
+      z0 ^= HT[n]; z1 ^= HT[n + 1]; z2 ^= HT[n + 2]; z3 ^= HT[n + 3];
+    }
+    y[0] = z0; y[1] = z1; y[2] = z2; y[3] = z3;
+  }
+
+  var YIELD_BYTES = 4 * 1024 * 1024;
+
+  async function ghashUpdate(y, HT, data) {
+    var n = data.length, full = n - (n % 16), i = 0, next = YIELD_BYTES;
+    for (; i < full; i += 16) {
+      y[0] ^= (data[i] << 24) | (data[i + 1] << 16) | (data[i + 2] << 8) | data[i + 3];
+      y[1] ^= (data[i + 4] << 24) | (data[i + 5] << 16) | (data[i + 6] << 8) | data[i + 7];
+      y[2] ^= (data[i + 8] << 24) | (data[i + 9] << 16) | (data[i + 10] << 8) | data[i + 11];
+      y[3] ^= (data[i + 12] << 24) | (data[i + 13] << 16) | (data[i + 14] << 8) | data[i + 15];
+      ghashMul(y, HT);
+      if (i >= next) { next += YIELD_BYTES; await tick(); }
+    }
+    if (full < n) {
+      var pad = new Uint8Array(16);
+      pad.set(data.subarray(full));
+      y[0] ^= (pad[0] << 24) | (pad[1] << 16) | (pad[2] << 8) | pad[3];
+      y[1] ^= (pad[4] << 24) | (pad[5] << 16) | (pad[6] << 8) | pad[7];
+      y[2] ^= (pad[8] << 24) | (pad[9] << 16) | (pad[10] << 8) | pad[11];
+      y[3] ^= (pad[12] << 24) | (pad[13] << 16) | (pad[14] << 8) | pad[15];
+      ghashMul(y, HT);
+    }
+  }
+
+  async function ctrXor(rk, iv, src, dst) {
+    var c0 = ((iv[0] << 24) | (iv[1] << 16) | (iv[2] << 8) | iv[3]) >>> 0;
+    var c1 = ((iv[4] << 24) | (iv[5] << 16) | (iv[6] << 8) | iv[7]) >>> 0;
+    var c2 = ((iv[8] << 24) | (iv[9] << 16) | (iv[10] << 8) | iv[11]) >>> 0;
+    var ctr = 2, b = new Uint32Array(4), n = src.length, i = 0, j, k, w, next = YIELD_BYTES;
+    while (i < n) {
+      b[0] = c0; b[1] = c1; b[2] = c2; b[3] = ctr++;
+      aesBlock(rk, b);
+      k = Math.min(16, n - i);
+      for (j = 0; j < k; j++) {
+        w = b[j >> 2];
+        dst[i + j] = src[i + j] ^ ((w >>> (24 - 8 * (j & 3))) & 0xff);
+      }
+      i += 16;
+      if (i >= next) { next += YIELD_BYTES; await tick(); }
+    }
+    b.fill(0);
+  }
+
+  async function gcmTag(rk, iv, aad, ct) {
+    var h = new Uint32Array(4);
+    aesBlock(rk, h);
+    var HT = ghashTable(h);
+    var y = new Uint32Array(4);
+    await ghashUpdate(y, HT, aad);
+    await ghashUpdate(y, HT, ct);
+    y[0] ^= Math.floor(aad.length / 536870912);
+    y[1] ^= (aad.length << 3) >>> 0;
+    y[2] ^= Math.floor(ct.length / 536870912);
+    y[3] ^= (ct.length << 3) >>> 0;
+    ghashMul(y, HT);
+    var j0 = new Uint32Array(4);
+    j0[0] = ((iv[0] << 24) | (iv[1] << 16) | (iv[2] << 8) | iv[3]) >>> 0;
+    j0[1] = ((iv[4] << 24) | (iv[5] << 16) | (iv[6] << 8) | iv[7]) >>> 0;
+    j0[2] = ((iv[8] << 24) | (iv[9] << 16) | (iv[10] << 8) | iv[11]) >>> 0;
+    j0[3] = 1;
+    aesBlock(rk, j0);
+    var tag = new Uint8Array(16);
+    for (var i = 0; i < 16; i++) tag[i] = ((y[i >> 2] ^ j0[i >> 2]) >>> (24 - 8 * (i & 3))) & 0xff;
+    h.fill(0); HT.fill(0);
+    return tag;
+  }
+
+  async function jsGcmEncrypt(key, iv, aad, plain) {
+    var rk = aesExpand256(key);
+    var out = new Uint8Array(plain.length + 16);
+    var ct = out.subarray(0, plain.length);
+    await ctrXor(rk, iv, plain, ct);
+    out.set(await gcmTag(rk, iv, aad, ct), plain.length);
+    rk.fill(0);
+    return out;
+  }
+
+  // Verifies the tag before producing a single byte of plaintext.
+  async function jsGcmDecrypt(key, iv, aad, data) {
+    if (data.length < 16) throw PFError('BAD_PASSWORD', 'Incorrect password.');
+    var rk = aesExpand256(key);
+    var ct = data.subarray(0, data.length - 16);
+    var tag = await gcmTag(rk, iv, aad, ct);
+    var diff = 0;
+    for (var i = 0; i < 16; i++) diff |= tag[i] ^ data[ct.length + i];
+    if (diff !== 0) { rk.fill(0); throw PFError('BAD_PASSWORD', 'Incorrect password.'); }
+    var out = new Uint8Array(ct.length);
+    await ctrXor(rk, iv, ct, out);
+    rk.fill(0);
+    return out;
+  }
+
+  function subtle() {
+    if (opts.forceFallback) return null;
+    return (g.crypto && g.crypto.subtle && typeof g.crypto.subtle.importKey === 'function') ? g.crypto.subtle : null;
+  }
+
+  async function gcmEncrypt(key, iv, aad, plain) {
+    var s = subtle();
+    if (s) {
+      try {
+        var k = await s.importKey('raw', key, { name: 'AES-GCM' }, false, ['encrypt']);
+        return new Uint8Array(await s.encrypt({ name: 'AES-GCM', iv: iv, additionalData: aad, tagLength: 128 }, k, plain));
+      } catch (e) { /* fall through to the embedded implementation */ }
+    }
+    return jsGcmEncrypt(key, iv, aad, plain);
+  }
+
+  async function gcmDecrypt(key, iv, aad, data) {
+    var s = subtle();
+    if (s) {
+      var k = null;
+      try { k = await s.importKey('raw', key, { name: 'AES-GCM' }, false, ['decrypt']); } catch (e) { k = null; }
+      if (k) {
+        try {
+          return new Uint8Array(await s.decrypt({ name: 'AES-GCM', iv: iv, additionalData: aad, tagLength: 128 }, k, data));
+        } catch (e) {
+          if (e && e.name === 'OperationError') throw PFError('BAD_PASSWORD', 'Incorrect password.');
+        }
+      }
+    }
+    return jsGcmDecrypt(key, iv, aad, data);
+  }
+
+  /* ------------------------------------------------------------ container */
+
+  function passwordBytes(password) {
+    return utf8(typeof password.normalize === 'function' ? password.normalize('NFKC') : password);
+  }
+
+  // Strips anything that could act as a path or control sequence.
+  function safeName(name) {
+    var s = String(name == null ? '' : name);
+    s = s.replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
+    s = s.split(/[\\/]/).pop();
+    s = s.replace(/[<>:"|?*]/g, '_').replace(/^\.+/, '').trim();
+    if (s.length > MAX_NAME) {
+      var dot = s.lastIndexOf('.');
+      var ext = dot > 0 && s.length - dot <= 16 ? s.slice(dot) : '';
+      s = s.slice(0, MAX_NAME - ext.length) + ext;
+    }
+    return s || 'file';
+  }
+
+  function checkKdf(k) {
+    if (!k || k.alg !== 'argon2id' || k.p !== 1 ||
+      !(Number.isInteger(k.m) && k.m >= KDF_LIMITS.mMin && k.m <= KDF_LIMITS.mMax) ||
+      !(Number.isInteger(k.t) && k.t >= KDF_LIMITS.tMin && k.t <= KDF_LIMITS.tMax)) {
+      throw PFError('CORRUPT', 'This file uses settings this page does not support.');
+    }
+  }
+
+  function parseHeader(headerB64) {
+    var bytes, h;
+    try {
+      bytes = b64decodeSmall(String(headerB64).replace(/\s+/g, ''));
+      h = JSON.parse(fromUtf8(bytes));
+    } catch (e) {
+      throw PFError('CORRUPT', 'This file is damaged or incomplete.');
+    }
+    if (!h || typeof h !== 'object') throw PFError('CORRUPT', 'This file is damaged or incomplete.');
+    if (h.v !== VERSION) throw PFError('CORRUPT', 'This file was made with a newer version of the tool.');
+    checkKdf(h.kdf);
+    var salt, iv;
+    try { salt = b64decodeSmall(h.salt); iv = b64decodeSmall(h.iv); }
+    catch (e) { throw PFError('CORRUPT', 'This file is damaged or incomplete.'); }
+    if (salt.length !== 16 || iv.length !== 12) throw PFError('CORRUPT', 'This file is damaged or incomplete.');
+    if (!(Number.isInteger(h.n) && h.n >= 20)) throw PFError('CORRUPT', 'This file is damaged or incomplete.');
+    return {
+      raw: bytes, kdf: h.kdf, salt: salt, iv: iv, n: h.n,
+      hint: typeof h.hint === 'string' ? h.hint.slice(0, MAX_HINT) : '',
+      name: typeof h.name === 'string' ? safeName(h.name) : ''
+    };
+  }
+
+  /*
+   * lock({ bytes, name, type, password, hint, hideName, template, kdf, onStage })
+   * Returns { parts, outName, size }. `parts` is a list of strings that, joined,
+   * form the protected .html file. Kept as parts so a large file is never
+   * concatenated into one giant string.
+   */
+  async function lock(o) {
+    var stage = o.onStage || function () {};
+    if (typeof o.password !== 'string' || passwordChars(o.password) < MIN_PASSWORD) {
+      throw PFError('WEAK', 'Use a password of at least ' + MIN_PASSWORD + ' characters.');
+    }
+    var tpl = o.template;
+    var a = tpl.indexOf(MARK_HEADER), b = tpl.indexOf(MARK_PAYLOAD);
+    if (a < 0 || b < 0 || b < a) throw PFError('INTERNAL', 'Template is missing its markers.');
+
+    var name = safeName(o.name);
+    var kdf = o.kdf || KDF_DEFAULT;
+    checkKdf(kdf);
+    var salt = randomBytes(16), iv = randomBytes(12);
+    var meta = utf8(JSON.stringify({ name: name, type: String(o.type || 'application/octet-stream').slice(0, 127) }));
+    var header = {
+      v: VERSION, kdf: { alg: 'argon2id', m: kdf.m, t: kdf.t, p: 1 },
+      salt: b64encode(salt), iv: b64encode(iv), n: 4 + meta.length + o.bytes.length + 16
+    };
+    var hint = String(o.hint || '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, MAX_HINT);
+    if (hint) header.hint = hint;
+    if (!o.hideName) header.name = name;
+    var headerBytes = utf8(JSON.stringify(header));
+
+    stage('kdf', 0);
+    await tick();
+    var pw = passwordBytes(o.password);
+    var key = await argon2id(pw, salt, kdf.m, kdf.t, 32, function (f) { stage('kdf', f); });
+    pw.fill(0);
+
+    stage('encrypt', 0);
+    await tick();
+    var inner = new Uint8Array(4 + meta.length + o.bytes.length);
+    inner.set(le32(meta.length), 0);
+    inner.set(meta, 4);
+    inner.set(o.bytes, 4 + meta.length);
+    var sealed;
+    try { sealed = await gcmEncrypt(key, iv, headerBytes, inner); }
+    finally { key.fill(0); inner.fill(0); }
+
+    stage('pack', 0);
+    await tick();
+    var parts = [tpl.slice(0, a), b64encode(headerBytes), tpl.slice(a + MARK_HEADER.length, b)];
+    var enc = b64encodeParts(sealed);
+    for (var i = 0; i < enc.length; i++) { parts.push(enc[i]); parts.push('\n'); }
+    parts.push(tpl.slice(b + MARK_PAYLOAD.length));
+    var size = 0;
+    for (var j = 0; j < parts.length; j++) size += parts[j].length;
+
+    var outName = o.hideName ? 'protected-file.html' : name + '.html';
+    return { parts: parts, outName: outName, size: size };
+  }
+
+  /*
+   * unlock({ header, payload, password, onStage })
+   * `header` and `payload` are the base64 strings embedded in the file.
+   * Returns { name, type, bytes }. Throws an error with .code:
+   *   BAD_PASSWORD  wrong password, or the file was modified
+   *   CORRUPT       file is damaged, truncated or from a newer version
+   *   MEMORY        device cannot allocate the key derivation memory
+   *   UNSUPPORTED   browser lacks a needed feature
+   */
+  async function unlock(o) {
+    var stage = o.onStage || function () {};
+    var h = parseHeader(o.header);
+    stage('kdf', 0);
+    await tick();
+    var pw = passwordBytes(String(o.password));
+    var key = await argon2id(pw, h.salt, h.kdf.m, h.kdf.t, 32, function (f) { stage('kdf', f); });
+    pw.fill(0);
+
+    stage('decrypt', 0);
+    await tick();
+    var inner;
+    try {
+      var sealed = await b64decode(o.payload, 8 * 1024 * 1024);
+      if (sealed.length !== h.n) {
+        throw PFError('CORRUPT', 'This file is incomplete or damaged. Download it again and retry.');
+      }
+      inner = await gcmDecrypt(key, h.iv, h.raw, sealed);
+    } finally { key.fill(0); }
+
+    var metaLen = (inner[0] | (inner[1] << 8) | (inner[2] << 16) | (inner[3] << 24)) >>> 0;
+    if (inner.length < 4 || metaLen > inner.length - 4 || metaLen > 4096) {
+      throw PFError('CORRUPT', 'This file is damaged or incomplete.');
+    }
+    var meta;
+    try { meta = JSON.parse(fromUtf8(inner.subarray(4, 4 + metaLen))); }
+    catch (e) { throw PFError('CORRUPT', 'This file is damaged or incomplete.'); }
+    return {
+      name: safeName(meta && meta.name),
+      type: safeType(meta && meta.type),
+      bytes: inner.subarray(4 + metaLen)
+    };
+  }
+
+  // Types a browser could render as an active document are downgraded, so an
+  // unlocked file is always saved and never opened inside this page's origin.
+  function safeType(t) {
+    t = String(t || '').toLowerCase().trim();
+    if (!/^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(t)) return 'application/octet-stream';
+    if (/html|xml|svg|javascript|ecmascript/.test(t) && !/officedocument|opendocument/.test(t)) {
+      return 'application/octet-stream';
+    }
+    return t;
+  }
+
+  /* ------------------------------------------------------------ passwords */
+
+  function passwordChars(pw) {
+    var n = 0;
+    for (var i = 0; i < pw.length; i++) {
+      var c = pw.charCodeAt(i);
+      if (c < 0xdc00 || c > 0xdfff) n++;
+    }
+    return n;
+  }
+
+  var COMMON = ['password', 'passw0rd', '12345678', '123456789', '1234567890', 'qwerty', 'qwertyui',
+    'letmein', 'welcome', 'iloveyou', 'admin', 'abc123', 'monkey', 'dragon', 'football', 'baseball',
+    'sunshine', 'princess', 'master', 'shadow', 'superman', 'trustno1', 'changeme', 'secret', 'india',
+    'p@ssword', 'p@ssw0rd', '11111111', '00000000', 'asdfghjk', 'zxcvbnm', 'login', 'default'];
+
+  // Rough guessing-cost estimate in bits. Deliberately pessimistic.
+  function estimateBits(pw) {
+    if (!pw) return 0;
+    var lower = pw.toLowerCase();
+    var pool = 0;
+    if (/[a-z]/.test(pw)) pool += 26;
+    if (/[A-Z]/.test(pw)) pool += 26;
+    if (/[0-9]/.test(pw)) pool += 10;
+    if (/[^a-zA-Z0-9]/.test(pw)) pool += 33;
+    var per = Math.log(pool || 1) / Math.LN2;
+    // Count characters that add information: repeats and straight runs add little.
+    var effective = 0, i;
+    for (i = 0; i < pw.length; i++) {
+      var c = pw.charCodeAt(i), p1 = i > 0 ? pw.charCodeAt(i - 1) : -99, p2 = i > 1 ? pw.charCodeAt(i - 2) : -99;
+      if (c === p1) effective += 0.15;
+      else if (Math.abs(c - p1) === 1 && c - p1 === p1 - p2) effective += 0.2;
+      else if (i > 1 && c === p2) effective += 0.4;
+      else effective += 1;
+    }
+    var bits = effective * per;
+    if (/^[0-9]+$/.test(pw)) bits = Math.min(bits, pw.length * 3.32);
+    for (i = 0; i < COMMON.length; i++) {
+      if (lower.indexOf(COMMON[i]) >= 0) { bits -= COMMON[i].length * per * 0.85; break; }
+    }
+    if (/(19|20)\d\d/.test(pw)) bits -= 6;
+    // A single dictionary-looking word with a simple suffix is easy to guess.
+    if (/^[A-Za-z]+[^A-Za-z]{0,6}$/.test(pw)) bits = Math.min(bits, 12 + pw.length * 1.8);
+    return Math.max(0, bits);
+  }
+
+  // level: 0 empty, 1 weak, 2 fair, 3 strong
+  function strength(pw) {
+    var bits = estimateBits(pw || '');
+    var n = passwordChars(pw || '');
+    var level = !pw ? 0 : (n < MIN_PASSWORD || bits < 50) ? 1 : bits < 80 ? 2 : 3;
+    return { bits: bits, level: level, tooShort: n < MIN_PASSWORD };
+  }
+
+  // 4 groups of 5 from a 56-symbol alphabet with no look-alikes: about 116 bits.
+  function generatePassword() {
+    var A = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var out = '', n = 0, buf, i;
+    while (n < 20) {
+      buf = randomBytes(32);
+      for (i = 0; i < buf.length && n < 20; i++) {
+        if (buf[i] >= 224) continue; // 224 = 4 * 56, keeps the draw unbiased
+        if (n > 0 && n % 5 === 0) out += '-';
+        out += A.charAt(buf[i] % 56);
+        n++;
+      }
+    }
+    return out;
+  }
+
+  function formatSize(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB';
+    if (n < 1073741824) return (n / 1048576).toFixed(n < 10485760 ? 2 : 1) + ' MB';
+    return (n / 1073741824).toFixed(2) + ' GB';
+  }
+
+  function supported() {
+    return !!(g.crypto && typeof g.crypto.getRandomValues === 'function' &&
+      typeof Uint32Array !== 'undefined' && typeof TextEncoder !== 'undefined' &&
+      typeof Promise !== 'undefined' && typeof Blob !== 'undefined' &&
+      g.URL && typeof g.URL.createObjectURL === 'function');
+  }
+
+  return {
+    VERSION: VERSION, KDF_DEFAULT: KDF_DEFAULT, MIN_PASSWORD: MIN_PASSWORD, MAX_HINT: MAX_HINT,
+    MARK_HEADER: MARK_HEADER, MARK_PAYLOAD: MARK_PAYLOAD,
+    lock: lock, unlock: unlock, parseHeader: parseHeader,
+    strength: strength, generatePassword: generatePassword, formatSize: formatSize,
+    safeName: safeName, supported: supported, options: opts,
+    _t: {
+      blake2b: blake2b, argon2id: argon2id, jsGcmEncrypt: jsGcmEncrypt, jsGcmDecrypt: jsGcmDecrypt,
+      b64encode: b64encode, b64decode: b64decode, safeType: safeType, passwordBytes: passwordBytes
+    }
+  };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var TEMPLATE = "\u003c!DOCTYPE html>\n\u003chtml lang=\"en\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n\u003cmeta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'\">\n\u003cmeta name=\"referrer\" content=\"no-referrer\">\n\u003cmeta name=\"robots\" content=\"noindex, nofollow\">\n\u003cmeta name=\"color-scheme\" content=\"light dark\">\n\u003ctitle>Protected file\u003c/title>\n\u003cstyle>\n:root{\n  color-scheme:light dark;\n  --bg:#f4f5f8;--card:#fff;--line:#e2e5eb;--line-strong:#cfd4dc;--text:#14171c;--muted:#56606e;\n  --field:#fff;--soft:#f3f5f9;--accent:#2b57e6;--accent-hover:#2149cc;--on-accent:#fff;--accent-soft:#e9eeff;\n  --ok:#157347;--ok-soft:#e4f5ec;--bad:#c0312b;--bad-soft:#fdeceb;--warn:#8f5700;--warn-soft:#fff4dc;\n  --amber:#d98a00;--shadow:0 1px 2px rgba(16,24,40,.05),0 12px 32px -12px rgba(16,24,40,.18);\n  --ring:0 0 0 3px rgba(43,87,230,.28);\n}\n@media (prefers-color-scheme:dark){:root{\n  --bg:#0c0f13;--card:#15191f;--line:#262c35;--line-strong:#353d49;--text:#eef1f5;--muted:#9ca6b4;\n  --field:#0f1318;--soft:#1b2028;--accent:#84a2ff;--accent-hover:#9db5ff;--on-accent:#0a1026;--accent-soft:#1c2540;\n  --ok:#52d092;--ok-soft:#12291f;--bad:#ff8078;--bad-soft:#331615;--warn:#f2bb5a;--warn-soft:#2e2410;\n  --amber:#f2bb5a;--shadow:0 1px 2px rgba(0,0,0,.4),0 16px 40px -12px rgba(0,0,0,.6);\n  --ring:0 0 0 3px rgba(132,162,255,.35);\n}}\n*,*::before,*::after{box-sizing:border-box}\n[hidden]{display:none!important}\nhtml{-webkit-text-size-adjust:100%;text-size-adjust:100%}\nbody{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);\n  font:16px/1.5 -apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Inter,sans-serif;\n  -webkit-font-smoothing:antialiased;display:flex;flex-direction:column;align-items:center;justify-content:center;\n  padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}\n.card{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:32px}\n@media (max-width:480px){.card{padding:24px 20px}}\nh1{font-size:22px;line-height:1.25;letter-spacing:-.015em;margin:0;font-weight:650}\np{margin:0}\n.muted{color:var(--muted)}\n.small{font-size:14px;line-height:1.45}\n.icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}\n.badge{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);\n  transition:background-color .3s,color .3s,transform .3s}\n.badge .icon{width:28px;height:28px}\n.badge.ok{background:var(--ok-soft);color:var(--ok);animation:pop .4s cubic-bezier(.2,1.4,.4,1)}\nlabel,.label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}\n.field{position:relative}\ninput[type=text],input[type=password]{width:100%;min-height:48px;padding:11px 14px;font:inherit;font-size:16px;color:var(--text);\n  background:var(--field);border:1px solid var(--line-strong);border-radius:10px;outline:none;transition:border-color .15s,box-shadow .15s}\ninput::placeholder{color:var(--muted);opacity:.75}\ninput:focus-visible{border-color:var(--accent);box-shadow:var(--ring)}\ninput:disabled{opacity:.6}\n.field.has-btn input{padding-right:52px}\n.field.bad input{border-color:var(--bad)}\n.field-btn{position:absolute;top:2px;right:2px;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;\n  color:var(--muted);border-radius:8px;cursor:pointer}\n.field-btn:hover{color:var(--text)}\nbutton{font:inherit;-webkit-tap-highlight-color:transparent}\nbutton:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:none;box-shadow:var(--ring)}\n.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:10px;\n  border:1px solid transparent;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none;\n  transition:background-color .15s,border-color .15s,transform .08s,opacity .15s}\n.btn:active:not(:disabled){transform:translateY(1px)}\n.btn:disabled{cursor:not-allowed;opacity:.55}\n.btn-primary{background:var(--accent);color:var(--on-accent);width:100%}\n.btn-primary:hover:not(:disabled){background:var(--accent-hover)}\n.btn-quiet{background:var(--card);color:var(--text);border-color:var(--line-strong)}\n.btn-quiet:hover:not(:disabled){background:var(--soft)}\n.btn-sm{min-height:44px;padding:0 14px;font-size:14px}\n.spinner{width:18px;height:18px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite;flex:none}\n.note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.45;background:var(--soft);color:var(--text)}\n.note .icon{margin-top:1px;color:var(--muted)}\n.note.warn{background:var(--warn-soft);color:var(--warn)}.note.warn .icon{color:inherit}\n.note.bad{background:var(--bad-soft);color:var(--bad)}.note.bad .icon{color:inherit}\n.note.ok{background:var(--ok-soft);color:var(--ok)}.note.ok .icon{color:inherit}\n.err{color:var(--bad);font-size:14px;margin-top:8px;display:flex;gap:6px;align-items:center}\n.err .icon{width:16px;height:16px}\n.bar{height:4px;border-radius:4px;background:var(--line);overflow:hidden}\n.bar>i{display:block;height:100%;width:0;background:var(--accent);border-radius:4px;transition:width .25s ease}\n.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}\n.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;line-height:1.45}\n.steps li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);\n  font-size:14px;font-weight:700;display:grid;place-items:center}\n.foot{margin-top:18px;font-size:13px;color:var(--muted);text-align:center;line-height:1.5;max-width:520px}\n.foot a{color:inherit}\n.shake{animation:shake .4s cubic-bezier(.36,.07,.19,.97)}\n@keyframes spin{to{transform:rotate(360deg)}}\n@keyframes shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}\n@keyframes pop{0%{transform:scale(.8)}100%{transform:scale(1)}}\n@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}\n.rise{animation:rise .3s ease both}\n@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}\n  .spinner{animation-duration:1.2s!important}}\n.card{max-width:420px}\n.head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;margin-bottom:22px}\n.head p{margin-top:6px}\n.meta{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;background:var(--soft)}\n.meta .icon{color:var(--muted);width:22px;height:22px}\n.meta b{display:block;font-weight:600;font-size:15px;line-height:1.3;overflow-wrap:anywhere}\n.meta span{font-size:13px;color:var(--muted)}\n.hint{margin-bottom:16px}\n.hint b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}\n.hint span{overflow-wrap:anywhere;white-space:pre-wrap}\n#go{margin-top:16px}\n#prog{margin-top:12px}\n.done{display:grid;gap:14px;justify-items:center;text-align:center}\n.done .btn{width:100%}\n\u003c/style>\n\u003c/head>\n\u003cbody>\n\u003csvg width=\"0\" height=\"0\" style=\"position:absolute\" aria-hidden=\"true\">\u003cdefs>\n\u003csymbol id=\"i-lock\" viewBox=\"0 0 24 24\">\u003crect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10\" rx=\"2.5\"/>\u003cpath d=\"M8 10.5V7.5a4 4 0 0 1 8 0v3\"/>\u003cpath d=\"M12 14.5v2\"/>\u003c/symbol>\n\u003csymbol id=\"i-unlock\" viewBox=\"0 0 24 24\">\u003crect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10\" rx=\"2.5\"/>\u003cpath d=\"M8 10.5V7.5a4 4 0 0 1 7.6-1.7\"/>\u003cpath d=\"M12 14.5v2\"/>\u003c/symbol>\n\u003csymbol id=\"i-shield\" viewBox=\"0 0 24 24\">\u003cpath d=\"M12 3l7.5 2.8v5.6c0 4.4-3 8.2-7.5 9.6-4.500-1.400-7.500-5.200-7.500-9.600V5.800z\"/>\u003cpath d=\"M8.800 12.200l2.300 2.300 4.200-4.600\"/>\u003c/symbol>\n\u003csymbol id=\"i-upload\" viewBox=\"0 0 24 24\">\u003cpath d=\"M7 18.500a4.500 4.500 0 0 1-.6-8.960 5.800 5.800 0 0 1 11.300 1.200A3.900 3.900 0 0 1 17.500 18.500\"/>\u003cpath d=\"M12 19.500v-7.500\"/>\u003cpath d=\"M9 14.500l3-3 3 3\"/>\u003c/symbol>\n\u003csymbol id=\"i-eye\" viewBox=\"0 0 24 24\">\u003cpath d=\"M2.500 12s3.500-6.500 9.500-6.500 9.500 6.500 9.500 6.500-3.500 6.500-9.500 6.500S2.500 12 2.500 12z\"/>\u003ccircle cx=\"12\" cy=\"12\" r=\"2.750\"/>\u003c/symbol>\n\u003csymbol id=\"i-eye-off\" viewBox=\"0 0 24 24\">\u003cpath d=\"M4 4l16 16\"/>\u003cpath d=\"M9.900 5.800A9.700 9.700 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a16.500 16.500 0 0 1-2.700 3.500\"/>\u003cpath d=\"M6.300 7.400A16.300 16.300 0 0 0 2.500 12s3.500 6.500 9.500 6.500a9.300 9.300 0 0 0 4-.9\"/>\u003cpath d=\"M10 10.100a2.750 2.750 0 0 0 3.900 3.900\"/>\u003c/symbol>\n\u003csymbol id=\"i-check\" viewBox=\"0 0 24 24\">\u003cpath d=\"M5 12.500l4.500 4.500L19 7.500\"/>\u003c/symbol>\n\u003csymbol id=\"i-alert\" viewBox=\"0 0 24 24\">\u003cpath d=\"M12 4l9 15.500H3z\"/>\u003cpath d=\"M12 10v4.500\"/>\u003cpath d=\"M12 17.200v.1\"/>\u003c/symbol>\n\u003csymbol id=\"i-info\" viewBox=\"0 0 24 24\">\u003ccircle cx=\"12\" cy=\"12\" r=\"9\"/>\u003cpath d=\"M12 11v5.500\"/>\u003cpath d=\"M12 7.700v.1\"/>\u003c/symbol>\n\u003csymbol id=\"i-file\" viewBox=\"0 0 24 24\">\u003cpath d=\"M13.500 3H7.500A2.500 2.500 0 0 0 5 5.500v13A2.500 2.500 0 0 0 7.500 21h9a2.500 2.500 0 0 0 2.500-2.500V8.500z\"/>\u003cpath d=\"M13.500 3v5.500H19\"/>\u003c/symbol>\n\u003csymbol id=\"i-x\" viewBox=\"0 0 24 24\">\u003cpath d=\"M6.500 6.500l11 11M17.500 6.500l-11 11\"/>\u003c/symbol>\n\u003csymbol id=\"i-copy\" viewBox=\"0 0 24 24\">\u003crect x=\"8.500\" y=\"8.500\" width=\"11\" height=\"12\" rx=\"2\"/>\u003cpath d=\"M15.500 8.500V6a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v8.500a2 2 0 0 0 2 2h2\"/>\u003c/symbol>\n\u003csymbol id=\"i-spark\" viewBox=\"0 0 24 24\">\u003cpath d=\"M12 3.500l1.900 5.100 5.100 1.900-5.100 1.900L12 17.500l-1.900-5.100L5 10.500l5.100-1.900z\"/>\u003cpath d=\"M18.500 16v4M16.500 18h4\"/>\u003c/symbol>\n\u003csymbol id=\"i-download\" viewBox=\"0 0 24 24\">\u003cpath d=\"M12 4v11\"/>\u003cpath d=\"M7.500 11l4.500 4.500 4.500-4.500\"/>\u003cpath d=\"M5 19.500h14\"/>\u003c/symbol>\n\u003csymbol id=\"i-arrow\" viewBox=\"0 0 24 24\">\u003cpath d=\"M5 12h14\"/>\u003cpath d=\"M13.500 6.500L19 12l-5.500 5.500\"/>\u003c/symbol>\n\u003c/defs>\u003c/svg>\n\n\u003c!-- Shown by default. The script below hides it, so previewers that do not run\n     scripts (mail apps, chat apps, Quick Look) show these steps instead. -->\n\u003cdiv class=\"card\" id=\"nojs\">\n  \u003cdiv class=\"head\">\n    \u003cdiv class=\"badge\">\u003csvg class=\"icon\">\u003cuse href=\"#i-lock\"/>\u003c/svg>\u003c/div>\n    \u003cdiv>\n      \u003ch1>This file is password protected\u003c/h1>\n      \u003cp class=\"muted small\">It cannot be unlocked inside a preview. Follow these steps:\u003c/p>\n    \u003c/div>\n  \u003c/div>\n  \u003col class=\"steps\">\n    \u003cli>\u003cspan>\u003cb>Download\u003c/b> this .html file to your device.\u003c/span>\u003c/li>\n    \u003cli>\u003cspan>\u003cb>Open\u003c/b> it using Chrome, Safari, Edge, or Firefox.\u003c/span>\u003c/li>\n    \u003cli>\u003cspan>\u003cb>Enter the password\u003c/b> to unlock and save your file.\u003c/span>\u003c/li>\n  \u003c/ol>\n\u003c/div>\n\n\u003cdiv class=\"card\" id=\"app\" hidden>\n  \u003cdiv id=\"view-lock\">\n    \u003cdiv class=\"head\">\n      \u003cdiv class=\"badge\" id=\"badge\">\u003csvg class=\"icon\">\u003cuse id=\"badge-icon\" href=\"#i-lock\"/>\u003c/svg>\u003c/div>\n      \u003cdiv>\n        \u003ch1 id=\"title\">This file is password protected\u003c/h1>\n        \u003cp class=\"muted small\" id=\"sub\">Enter the password to unlock and save it.\u003c/p>\n      \u003c/div>\n    \u003c/div>\n\n    \u003cdiv class=\"meta\" id=\"meta\">\n      \u003csvg class=\"icon\">\u003cuse href=\"#i-file\"/>\u003c/svg>\n      \u003cdiv>\u003cb id=\"fname\">Protected file\u003c/b>\u003cspan id=\"fsize\">\u003c/span>\u003c/div>\n    \u003c/div>\n\n    \u003cdiv class=\"note hint\" id=\"hint\" hidden>\n      \u003csvg class=\"icon\">\u003cuse href=\"#i-info\"/>\u003c/svg>\n      \u003cdiv>\u003cb>Hint from sender\u003c/b>\u003cspan id=\"hint-text\">\u003c/span>\u003c/div>\n    \u003c/div>\n\n    \u003cdiv id=\"form\">\n      \u003clabel for=\"pw\">Password\u003c/label>\n      \u003cdiv class=\"field has-btn\" id=\"pw-field\">\n        \u003cinput id=\"pw\" type=\"password\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" aria-describedby=\"err\">\n        \u003cbutton class=\"field-btn\" id=\"eye\" type=\"button\" aria-label=\"Show password\" aria-pressed=\"false\">\n          \u003csvg class=\"icon\">\u003cuse id=\"eye-icon\" href=\"#i-eye\"/>\u003c/svg>\n        \u003c/button>\n      \u003c/div>\n      \u003cdiv class=\"err\" id=\"err\" role=\"alert\" hidden>\u003csvg class=\"icon\">\u003cuse href=\"#i-alert\"/>\u003c/svg>\u003cspan id=\"err-text\">\u003c/span>\u003c/div>\n      \u003cbutton class=\"btn btn-primary\" id=\"go\" type=\"button\">\n        \u003csvg class=\"icon\" id=\"go-icon\">\u003cuse href=\"#i-unlock\"/>\u003c/svg>\u003cspan class=\"spinner\" id=\"go-spin\" hidden>\u003c/span>\u003cspan id=\"go-text\">Unlock file\u003c/span>\n      \u003c/button>\n      \u003cdiv class=\"bar\" id=\"prog\" hidden>\u003ci id=\"prog-fill\">\u003c/i>\u003c/div>\n    \u003c/div>\n\n    \u003cdiv class=\"done rise\" id=\"done\" hidden>\n      \u003cdiv class=\"note ok\" style=\"width:100%;text-align:left\">\u003csvg class=\"icon\">\u003cuse href=\"#i-check\"/>\u003c/svg>\n        \u003cspan>File unlocked! Your download has started.\u003c/span>\u003c/div>\n      \u003ca class=\"btn btn-quiet\" id=\"again\" href=\"#\">\u003csvg class=\"icon\">\u003cuse href=\"#i-download\"/>\u003c/svg>Download Again\u003c/a>\n    \u003c/div>\n  \u003c/div>\n\n  \u003cdiv id=\"view-fatal\" hidden>\n    \u003cdiv class=\"head\">\n      \u003cdiv class=\"badge\" style=\"background:var(--warn-soft);color:var(--warn)\">\u003csvg class=\"icon\">\u003cuse href=\"#i-alert\"/>\u003c/svg>\u003c/div>\n      \u003cdiv>\n        \u003ch1 id=\"fatal-title\">This browser cannot unlock the file\u003c/h1>\n        \u003cp class=\"muted small\" id=\"fatal-text\">Open this file in a current version of Chrome, Safari, Edge, or Firefox.\u003c/p>\n      \u003c/div>\n    \u003c/div>\n  \u003c/div>\n\u003c/div>\n\n\u003cp class=\"foot\" id=\"foot\" hidden>Unlocked on this device. Nothing is uploaded, and this page works offline.\u003cbr>AES-256-GCM with an Argon2id key.\u003c/p>\n\n\u003cscript type=\"application/octet-stream\" id=\"pf-h\">{{PF_HEADER}}\u003c/script>\n\u003cscript>\n/*\n * Shared core for the encryptor page and the self-decrypting file.\n * Pure JavaScript, no dependencies, works offline.\n *\n * Container format v1\n *   header  : UTF-8 JSON, stored base64. The exact header bytes are the AES-GCM\n *             additional data, so every field in it is tamper-evident.\n *             {\"v\":1,\"kdf\":{\"alg\":\"argon2id\",\"m\":KiB,\"t\":passes,\"p\":1},\n *              \"salt\":b64(16),\"iv\":b64(12),\"n\":sealedBytes,\"hint\":\"...\",\"name\":\"...\"}\n *             \"n\" is the payload length in bytes, used to tell a truncated\n *             download apart from a wrong password.\n *             \"hint\" and \"name\" are optional and are the only plaintext metadata.\n *   payload : base64( AES-256-GCM( key, iv, aad=header, inner ) ), tag appended\n *   inner   : u32le(metaLen) || meta JSON {\"name\",\"type\"} || file bytes\n *   key     : Argon2id(NFKC(password), salt, m, t, p=1, 32 bytes)\n */\nvar PF = (function () {\n  'use strict';\n\n  var VERSION = 1;\n  var KDF_DEFAULT = { alg: 'argon2id', m: 65536, t: 3, p: 1 };\n  var KDF_LIMITS = { mMin: 8192, mMax: 262144, tMin: 1, tMax: 16 };\n  var MIN_PASSWORD = 8;\n  var MAX_HINT = 200;\n  var MAX_NAME = 255;\n  // Split so these markers appear exactly once in a built template.\n  var MARK_HEADER = '{{PF_' + 'HEADER}}';\n  var MARK_PAYLOAD = '{{PF_' + 'PAYLOAD}}';\n\n  var g = typeof globalThis !== 'undefined' ? globalThis : (typeof self !== 'undefined' ? self : this);\n  var opts = { forceFallback: false };\n\n  function PFError(code, message) {\n    var e = new Error(message);\n    e.code = code;\n    return e;\n  }\n\n  function tick() {\n    return new Promise(function (r) { setTimeout(r, 0); });\n  }\n\n  function utf8(s) { return new TextEncoder().encode(s); }\n  function fromUtf8(b) { return new TextDecoder('utf-8', { fatal: true }).decode(b); }\n\n  function randomBytes(n) {\n    if (!g.crypto || typeof g.crypto.getRandomValues !== 'function') {\n      throw PFError('UNSUPPORTED', 'No secure random number source in this browser.');\n    }\n    var b = new Uint8Array(n);\n    g.crypto.getRandomValues(b);\n    return b;\n  }\n\n  /* ------------------------------------------------------------ base64 */\n\n  var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';\n  var B64REV = new Int8Array(256);\n  (function () {\n    for (var i = 0; i \u003c 256; i++) B64REV[i] = -1;\n    for (var j = 0; j \u003c 64; j++) B64REV[B64.charCodeAt(j)] = j;\n  })();\n\n  // Encodes in slices so no call ever receives a huge argument list.\n  // Returns an array of base64 strings, each a whole number of 4-char groups.\n  function b64encodeParts(bytes) {\n    var out = [];\n    var STEP = 24576; // multiple of 3\n    for (var i = 0; i \u003c bytes.length; i += STEP) {\n      out.push(btoa(String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + STEP, bytes.length)))));\n    }\n    return out;\n  }\n\n  function b64encode(bytes) { return b64encodeParts(bytes).join(''); }\n\n  // Streaming decoder. Skips anything outside the alphabet (line breaks added\n  // by mail gateways, for example), so it never needs a cleaned-up copy.\n  async function b64decode(text, yieldEvery) {\n    var n = text.length;\n    var out = new Uint8Array(Math.floor(n * 3 / 4) + 3);\n    var o = 0, acc = 0, bits = 0, c, v;\n    var next = yieldEvery ? yieldEvery : Infinity;\n    for (var i = 0; i \u003c n; i++) {\n      c = text.charCodeAt(i);\n      v = c \u003c 256 ? B64REV[c] : -1;\n      if (v \u003c 0) continue;\n      acc = (acc \u003c\u003c 6) | v;\n      bits += 6;\n      if (bits >= 8) {\n        bits -= 8;\n        out[o++] = (acc >>> bits) & 0xff;\n      }\n      if (i >= next) { next += yieldEvery; await tick(); }\n    }\n    return out.subarray(0, o);\n  }\n\n  function b64decodeSmall(text) {\n    var bin = atob(text);\n    var out = new Uint8Array(bin.length);\n    for (var i = 0; i \u003c bin.length; i++) out[i] = bin.charCodeAt(i);\n    return out;\n  }\n\n  /* ------------------------------------------------------------ BLAKE2b */\n\n  // 64-bit words are stored as (low, high) pairs of 32-bit values.\n  var B2_IV = new Uint32Array([\n    0xF3BCC908, 0x6A09E667, 0x84CAA73B, 0xBB67AE85, 0xFE94F82B, 0x3C6EF372, 0x5F1D36F1, 0xA54FF53A,\n    0xADE682D1, 0x510E527F, 0x2B3E6C1F, 0x9B05688C, 0xFB41BD6B, 0x1F83D9AB, 0x137E2179, 0x5BE0CD19\n  ]);\n  var B2_SIGMA = [\n    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],\n    [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3],\n    [11, 8, 12, 0, 5, 2, 15, 13, 10, 14, 3, 6, 7, 1, 9, 4],\n    [7, 9, 3, 1, 13, 12, 11, 14, 2, 6, 5, 10, 4, 0, 15, 8],\n    [9, 0, 5, 7, 2, 4, 10, 15, 14, 1, 11, 12, 6, 8, 3, 13],\n    [2, 12, 6, 10, 0, 11, 8, 3, 4, 13, 7, 5, 15, 14, 1, 9],\n    [12, 5, 1, 15, 14, 13, 4, 10, 0, 7, 6, 3, 9, 2, 8, 11],\n    [13, 11, 7, 14, 12, 1, 3, 9, 5, 0, 15, 4, 8, 6, 2, 10],\n    [6, 15, 14, 9, 11, 3, 0, 8, 12, 2, 13, 7, 1, 4, 10, 5],\n    [10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0],\n    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],\n    [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3]\n  ];\n  var b2v = new Uint32Array(32);\n  var b2m = new Uint32Array(32);\n\n  function b2G(v, a, b, c, d, xl, xh, yl, yh) {\n    var al = v[a], ah = v[a + 1], bl = v[b], bh = v[b + 1];\n    var cl = v[c], ch = v[c + 1], dl = v[d], dh = v[d + 1], t, u;\n    t = al + bl + xl; al = t >>> 0; ah = (ah + bh + xh + ((t / 4294967296) | 0)) >>> 0;\n    t = dl ^ al; dl = (dh ^ ah) >>> 0; dh = t >>> 0;\n    t = cl + dl; cl = t >>> 0; ch = (ch + dh + ((t / 4294967296) | 0)) >>> 0;\n    t = bl ^ cl; u = bh ^ ch; bl = ((t >>> 24) | (u \u003c\u003c 8)) >>> 0; bh = ((u >>> 24) | (t \u003c\u003c 8)) >>> 0;\n    t = al + bl + yl; al = t >>> 0; ah = (ah + bh + yh + ((t / 4294967296) | 0)) >>> 0;\n    t = dl ^ al; u = dh ^ ah; dl = ((t >>> 16) | (u \u003c\u003c 16)) >>> 0; dh = ((u >>> 16) | (t \u003c\u003c 16)) >>> 0;\n    t = cl + dl; cl = t >>> 0; ch = (ch + dh + ((t / 4294967296) | 0)) >>> 0;\n    t = bl ^ cl; u = bh ^ ch; bl = ((t \u003c\u003c 1) | (u >>> 31)) >>> 0; bh = ((u \u003c\u003c 1) | (t >>> 31)) >>> 0;\n    v[a] = al; v[a + 1] = ah; v[b] = bl; v[b + 1] = bh;\n    v[c] = cl; v[c + 1] = ch; v[d] = dl; v[d + 1] = dh;\n  }\n\n  function b2compress(h, block, off, t, last) {\n    var v = b2v, m = b2m, i, s;\n    for (i = 0; i \u003c 32; i++) {\n      var p = off + i * 4;\n      m[i] = (block[p] | (block[p + 1] \u003c\u003c 8) | (block[p + 2] \u003c\u003c 16) | (block[p + 3] \u003c\u003c 24)) >>> 0;\n    }\n    for (i = 0; i \u003c 16; i++) { v[i] = h[i]; v[i + 16] = B2_IV[i]; }\n    v[24] ^= t >>> 0;\n    v[25] ^= (t / 4294967296) >>> 0;\n    if (last) { v[28] = ~v[28]; v[29] = ~v[29]; }\n    for (i = 0; i \u003c 12; i++) {\n      s = B2_SIGMA[i];\n      b2G(v, 0, 8, 16, 24, m[s[0] * 2], m[s[0] * 2 + 1], m[s[1] * 2], m[s[1] * 2 + 1]);\n      b2G(v, 2, 10, 18, 26, m[s[2] * 2], m[s[2] * 2 + 1], m[s[3] * 2], m[s[3] * 2 + 1]);\n      b2G(v, 4, 12, 20, 28, m[s[4] * 2], m[s[4] * 2 + 1], m[s[5] * 2], m[s[5] * 2 + 1]);\n      b2G(v, 6, 14, 22, 30, m[s[6] * 2], m[s[6] * 2 + 1], m[s[7] * 2], m[s[7] * 2 + 1]);\n      b2G(v, 0, 10, 20, 30, m[s[8] * 2], m[s[8] * 2 + 1], m[s[9] * 2], m[s[9] * 2 + 1]);\n      b2G(v, 2, 12, 22, 24, m[s[10] * 2], m[s[10] * 2 + 1], m[s[11] * 2], m[s[11] * 2 + 1]);\n      b2G(v, 4, 14, 16, 26, m[s[12] * 2], m[s[12] * 2 + 1], m[s[13] * 2], m[s[13] * 2 + 1]);\n      b2G(v, 6, 8, 18, 28, m[s[14] * 2], m[s[14] * 2 + 1], m[s[15] * 2], m[s[15] * 2 + 1]);\n    }\n    for (i = 0; i \u003c 16; i++) h[i] ^= v[i] ^ v[i + 16];\n  }\n\n  function blake2b(input, outlen) {\n    var h = new Uint32Array(B2_IV);\n    h[0] ^= 0x01010000 ^ outlen;\n    var n = input.length, pos = 0;\n    while (n - pos > 128) {\n      b2compress(h, input, pos, pos + 128, false);\n      pos += 128;\n    }\n    var lastBlock = new Uint8Array(128);\n    lastBlock.set(input.subarray(pos));\n    b2compress(h, lastBlock, 0, n, true);\n    lastBlock.fill(0);\n    var out = new Uint8Array(outlen);\n    for (var i = 0; i \u003c outlen; i++) out[i] = (h[i >> 2] >>> (8 * (i & 3))) & 0xff;\n    return out;\n  }\n\n  /* ------------------------------------------------------------ Argon2id */\n\n  function le32(n) { return new Uint8Array([n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff]); }\n\n  function concat(list) {\n    var n = 0, i;\n    for (i = 0; i \u003c list.length; i++) n += list[i].length;\n    var out = new Uint8Array(n), o = 0;\n    for (i = 0; i \u003c list.length; i++) { out.set(list[i], o); o += list[i].length; }\n    return out;\n  }\n\n  // Variable-length hash H' from RFC 9106 section 3.3.\n  function hprime(input, outlen) {\n    var first = concat([le32(outlen), input]);\n    if (outlen \u003c= 64) return blake2b(first, outlen);\n    var out = new Uint8Array(outlen);\n    var r = Math.ceil(outlen / 32) - 2;\n    var v = blake2b(first, 64);\n    out.set(v.subarray(0, 32), 0);\n    for (var i = 1; i \u003c r; i++) {\n      v = blake2b(v, 64);\n      out.set(v.subarray(0, 32), i * 32);\n    }\n    v = blake2b(v, outlen - 32 * r);\n    out.set(v, r * 32);\n    return out;\n  }\n\n  // BlaMka round function: a = a + b + 2 * low32(a) * low32(b), on (low, high) pairs.\n  function aG(v, a, b, c, d) {\n    var al = v[a], ah = v[a + 1], bl = v[b], bh = v[b + 1];\n    var cl = v[c], ch = v[c + 1], dl = v[d], dh = v[d + 1];\n    var x0, x1, y0, y1, mid, lo, ml, mh, t, u;\n\n    x0 = al & 0xffff; x1 = al >>> 16; y0 = bl & 0xffff; y1 = bl >>> 16;\n    mid = x0 * y1 + x1 * y0; lo = x0 * y0 + (mid & 0xffff) * 65536;\n    ml = lo >>> 0; mh = x1 * y1 + ((mid / 65536) >>> 0) + (lo >= 4294967296 ? 1 : 0);\n    t = al + bl + ((ml \u003c\u003c 1) >>> 0);\n    al = t >>> 0; ah = (ah + bh + ((mh \u003c\u003c 1) | (ml >>> 31)) + ((t / 4294967296) | 0)) >>> 0;\n\n    t = dl ^ al; dl = (dh ^ ah) >>> 0; dh = t >>> 0;\n\n    x0 = cl & 0xffff; x1 = cl >>> 16; y0 = dl & 0xffff; y1 = dl >>> 16;\n    mid = x0 * y1 + x1 * y0; lo = x0 * y0 + (mid & 0xffff) * 65536;\n    ml = lo >>> 0; mh = x1 * y1 + ((mid / 65536) >>> 0) + (lo >= 4294967296 ? 1 : 0);\n    t = cl + dl + ((ml \u003c\u003c 1) >>> 0);\n    cl = t >>> 0; ch = (ch + dh + ((mh \u003c\u003c 1) | (ml >>> 31)) + ((t / 4294967296) | 0)) >>> 0;\n\n    t = bl ^ cl; u = bh ^ ch; bl = ((t >>> 24) | (u \u003c\u003c 8)) >>> 0; bh = ((u >>> 24) | (t \u003c\u003c 8)) >>> 0;\n\n    x0 = al & 0xffff; x1 = al >>> 16; y0 = bl & 0xffff; y1 = bl >>> 16;\n    mid = x0 * y1 + x1 * y0; lo = x0 * y0 + (mid & 0xffff) * 65536;\n    ml = lo >>> 0; mh = x1 * y1 + ((mid / 65536) >>> 0) + (lo >= 4294967296 ? 1 : 0);\n    t = al + bl + ((ml \u003c\u003c 1) >>> 0);\n    al = t >>> 0; ah = (ah + bh + ((mh \u003c\u003c 1) | (ml >>> 31)) + ((t / 4294967296) | 0)) >>> 0;\n\n    t = dl ^ al; u = dh ^ ah; dl = ((t >>> 16) | (u \u003c\u003c 16)) >>> 0; dh = ((u >>> 16) | (t \u003c\u003c 16)) >>> 0;\n\n    x0 = cl & 0xffff; x1 = cl >>> 16; y0 = dl & 0xffff; y1 = dl >>> 16;\n    mid = x0 * y1 + x1 * y0; lo = x0 * y0 + (mid & 0xffff) * 65536;\n    ml = lo >>> 0; mh = x1 * y1 + ((mid / 65536) >>> 0) + (lo >= 4294967296 ? 1 : 0);\n    t = cl + dl + ((ml \u003c\u003c 1) >>> 0);\n    cl = t >>> 0; ch = (ch + dh + ((mh \u003c\u003c 1) | (ml >>> 31)) + ((t / 4294967296) | 0)) >>> 0;\n\n    t = bl ^ cl; u = bh ^ ch; bl = ((t \u003c\u003c 1) | (u >>> 31)) >>> 0; bh = ((u \u003c\u003c 1) | (t >>> 31)) >>> 0;\n\n    v[a] = al; v[a + 1] = ah; v[b] = bl; v[b + 1] = bh;\n    v[c] = cl; v[c + 1] = ch; v[d] = dl; v[d + 1] = dh;\n  }\n\n  var aR = new Uint32Array(256);\n  var aZ = new Uint32Array(256);\n\n  // out = (withXor ? out : 0) ^ R ^ P(R), where R = X ^ Y. Blocks are 256 u32.\n  function fillBlock(X, xo, Y, yo, O, oo, withXor) {\n    var R = aR, Z = aZ, i, b, c;\n    for (i = 0; i \u003c 256; i++) { R[i] = X[xo + i] ^ Y[yo + i]; Z[i] = R[i]; }\n    for (b = 0; b \u003c 256; b += 32) {\n      aG(Z, b, b + 8, b + 16, b + 24);\n      aG(Z, b + 2, b + 10, b + 18, b + 26);\n      aG(Z, b + 4, b + 12, b + 20, b + 28);\n      aG(Z, b + 6, b + 14, b + 22, b + 30);\n      aG(Z, b, b + 10, b + 20, b + 30);\n      aG(Z, b + 2, b + 12, b + 22, b + 24);\n      aG(Z, b + 4, b + 14, b + 16, b + 26);\n      aG(Z, b + 6, b + 8, b + 18, b + 28);\n    }\n    for (c = 0; c \u003c 32; c += 4) {\n      aG(Z, c, c + 64, c + 128, c + 192);\n      aG(Z, c + 2, c + 66, c + 130, c + 194);\n      aG(Z, c + 32, c + 96, c + 160, c + 224);\n      aG(Z, c + 34, c + 98, c + 162, c + 226);\n      aG(Z, c, c + 66, c + 160, c + 226);\n      aG(Z, c + 2, c + 96, c + 162, c + 192);\n      aG(Z, c + 32, c + 98, c + 128, c + 194);\n      aG(Z, c + 34, c + 64, c + 130, c + 224);\n    }\n    if (withXor) { for (i = 0; i \u003c 256; i++) O[oo + i] ^= R[i] ^ Z[i]; }\n    else { for (i = 0; i \u003c 256; i++) O[oo + i] = R[i] ^ Z[i]; }\n  }\n\n  function mulhi(a, b) {\n    var a0 = a & 0xffff, a1 = a >>> 16, b0 = b & 0xffff, b1 = b >>> 16;\n    var mid = a0 * b1 + a1 * b0 + Math.floor((a0 * b0) / 65536);\n    return a1 * b1 + Math.floor(mid / 65536);\n  }\n\n  function bytesToBlock(bytes, mem, off) {\n    for (var i = 0; i \u003c 256; i++) {\n      var p = i * 4;\n      mem[off + i] = (bytes[p] | (bytes[p + 1] \u003c\u003c 8) | (bytes[p + 2] \u003c\u003c 16) | (bytes[p + 3] \u003c\u003c 24)) >>> 0;\n    }\n  }\n\n  // Argon2id v1.3, single lane (p = 1). Yields to the event loop between segments.\n  async function argon2id(password, salt, mKib, passes, outlen, onProgress) {\n    var segLen = Math.floor(mKib / 4);\n    var q = segLen * 4; // lane length in blocks\n    if (segLen \u003c 2) throw PFError('CORRUPT', 'Invalid key derivation settings.');\n    var h0 = blake2b(concat([\n      le32(1), le32(outlen), le32(mKib), le32(passes), le32(0x13), le32(2),\n      le32(password.length), password, le32(salt.length), salt, le32(0), le32(0)\n    ]), 64);\n\n    var mem;\n    try { mem = new Uint32Array(q * 256); }\n    catch (e) { throw PFError('MEMORY', 'Not enough memory available to unlock this file on this device.'); }\n\n    var seed = new Uint8Array(72);\n    seed.set(h0, 0);\n    seed.set(le32(0), 64); seed.set(le32(0), 68);\n    bytesToBlock(hprime(seed, 1024), mem, 0);\n    seed.set(le32(1), 64);\n    bytesToBlock(hprime(seed, 1024), mem, 256);\n    seed.fill(0); h0.fill(0);\n\n    var zero = new Uint32Array(256), input = new Uint32Array(256), addr = new Uint32Array(256);\n    var total = passes * 4, done = 0;\n\n    for (var pass = 0; pass \u003c passes; pass++) {\n      for (var slice = 0; slice \u003c 4; slice++) {\n        var indep = pass === 0 && slice \u003c 2;\n        if (indep) {\n          input.fill(0);\n          input[0] = pass; input[2] = 0; input[4] = slice; input[6] = q; input[8] = passes; input[10] = 2;\n        }\n        var start = 0;\n        if (pass === 0 && slice === 0) {\n          start = 2;\n          if (indep) {\n            input[12]++;\n            fillBlock(zero, 0, input, 0, addr, 0, false);\n            fillBlock(zero, 0, addr, 0, addr, 0, false);\n          }\n        }\n        var cur = slice * segLen + start;\n        for (var i = start; i \u003c segLen; i++, cur++) {\n          var prev = cur === 0 ? q - 1 : cur - 1;\n          var j1;\n          if (indep) {\n            if (i % 128 === 0) {\n              input[12]++;\n              fillBlock(zero, 0, input, 0, addr, 0, false);\n              fillBlock(zero, 0, addr, 0, addr, 0, false);\n            }\n            j1 = addr[(i % 128) * 2];\n          } else {\n            j1 = mem[prev * 256];\n          }\n          var area = pass === 0 ? slice * segLen + i - 1 : q - segLen + i - 1;\n          var rel = area - 1 - mulhi(area, mulhi(j1, j1));\n          var startPos = (pass !== 0 && slice !== 3) ? (slice + 1) * segLen : 0;\n          var ref = (startPos + rel) % q;\n          fillBlock(mem, prev * 256, mem, ref * 256, mem, cur * 256, pass !== 0);\n        }\n        done++;\n        if (onProgress) onProgress(done / total);\n        await tick();\n      }\n    }\n\n    var last = new Uint8Array(1024), base = (q - 1) * 256;\n    for (var k = 0; k \u003c 256; k++) {\n      var w = mem[base + k];\n      last[k * 4] = w & 0xff; last[k * 4 + 1] = (w >>> 8) & 0xff;\n      last[k * 4 + 2] = (w >>> 16) & 0xff; last[k * 4 + 3] = (w >>> 24) & 0xff;\n    }\n    var out = hprime(last, outlen);\n    last.fill(0); mem.fill(0); aR.fill(0); aZ.fill(0);\n    return out;\n  }\n\n  /* ------------------------------------------------------------ AES-256-GCM (pure JS) */\n\n  var SBOX = new Uint8Array(256);\n  var T0 = new Uint32Array(256), T1 = new Uint32Array(256), T2 = new Uint32Array(256), T3 = new Uint32Array(256);\n  (function () {\n    var p = 1, q = 1, x, s, s2, s3, t;\n    do {\n      p = (p ^ (p \u003c\u003c 1) ^ ((p & 0x80) ? 0x1b : 0)) & 0xff;\n      q ^= q \u003c\u003c 1; q ^= q \u003c\u003c 2; q ^= q \u003c\u003c 4; q &= 0xff;\n      if (q & 0x80) q ^= 0x09;\n      x = q ^ ((q \u003c\u003c 1) | (q >>> 7)) ^ ((q \u003c\u003c 2) | (q >>> 6)) ^ ((q \u003c\u003c 3) | (q >>> 5)) ^ ((q \u003c\u003c 4) | (q >>> 4));\n      SBOX[p] = (x ^ 0x63) & 0xff;\n    } while (p !== 1);\n    SBOX[0] = 0x63;\n    for (var i = 0; i \u003c 256; i++) {\n      s = SBOX[i];\n      s2 = ((s \u003c\u003c 1) ^ ((s & 0x80) ? 0x11b : 0)) & 0xff;\n      s3 = s2 ^ s;\n      t = ((s2 \u003c\u003c 24) | (s \u003c\u003c 16) | (s \u003c\u003c 8) | s3) >>> 0;\n      T0[i] = t;\n      T1[i] = ((t >>> 8) | (t \u003c\u003c 24)) >>> 0;\n      T2[i] = ((t >>> 16) | (t \u003c\u003c 16)) >>> 0;\n      T3[i] = ((t >>> 24) | (t \u003c\u003c 8)) >>> 0;\n    }\n  })();\n\n  function subWord(w) {\n    return ((SBOX[w >>> 24] \u003c\u003c 24) | (SBOX[(w >>> 16) & 0xff] \u003c\u003c 16) | (SBOX[(w >>> 8) & 0xff] \u003c\u003c 8) | SBOX[w & 0xff]) >>> 0;\n  }\n\n  function aesExpand256(key) {\n    var w = new Uint32Array(60), i, t, rcon = 1;\n    for (i = 0; i \u003c 8; i++) {\n      w[i] = ((key[i * 4] \u003c\u003c 24) | (key[i * 4 + 1] \u003c\u003c 16) | (key[i * 4 + 2] \u003c\u003c 8) | key[i * 4 + 3]) >>> 0;\n    }\n    for (i = 8; i \u003c 60; i++) {\n      t = w[i - 1];\n      if (i % 8 === 0) {\n        t = (subWord(((t \u003c\u003c 8) | (t >>> 24)) >>> 0) ^ (rcon \u003c\u003c 24)) >>> 0;\n        rcon = ((rcon \u003c\u003c 1) ^ ((rcon & 0x80) ? 0x11b : 0)) & 0xff;\n      } else if (i % 8 === 4) {\n        t = subWord(t);\n      }\n      w[i] = (w[i - 8] ^ t) >>> 0;\n    }\n    return w;\n  }\n\n  // Encrypts the block held in b[0..3] in place.\n  function aesBlock(rk, b) {\n    var s0 = b[0] ^ rk[0], s1 = b[1] ^ rk[1], s2 = b[2] ^ rk[2], s3 = b[3] ^ rk[3];\n    var t0, t1, t2, t3, k = 4;\n    for (var r = 1; r \u003c 14; r++) {\n      t0 = T0[s0 >>> 24] ^ T1[(s1 >>> 16) & 0xff] ^ T2[(s2 >>> 8) & 0xff] ^ T3[s3 & 0xff] ^ rk[k];\n      t1 = T0[s1 >>> 24] ^ T1[(s2 >>> 16) & 0xff] ^ T2[(s3 >>> 8) & 0xff] ^ T3[s0 & 0xff] ^ rk[k + 1];\n      t2 = T0[s2 >>> 24] ^ T1[(s3 >>> 16) & 0xff] ^ T2[(s0 >>> 8) & 0xff] ^ T3[s1 & 0xff] ^ rk[k + 2];\n      t3 = T0[s3 >>> 24] ^ T1[(s0 >>> 16) & 0xff] ^ T2[(s1 >>> 8) & 0xff] ^ T3[s2 & 0xff] ^ rk[k + 3];\n      s0 = t0; s1 = t1; s2 = t2; s3 = t3; k += 4;\n    }\n    b[0] = (((SBOX[s0 >>> 24] \u003c\u003c 24) | (SBOX[(s1 >>> 16) & 0xff] \u003c\u003c 16) | (SBOX[(s2 >>> 8) & 0xff] \u003c\u003c 8) | SBOX[s3 & 0xff]) ^ rk[k]) >>> 0;\n    b[1] = (((SBOX[s1 >>> 24] \u003c\u003c 24) | (SBOX[(s2 >>> 16) & 0xff] \u003c\u003c 16) | (SBOX[(s3 >>> 8) & 0xff] \u003c\u003c 8) | SBOX[s0 & 0xff]) ^ rk[k + 1]) >>> 0;\n    b[2] = (((SBOX[s2 >>> 24] \u003c\u003c 24) | (SBOX[(s3 >>> 16) & 0xff] \u003c\u003c 16) | (SBOX[(s0 >>> 8) & 0xff] \u003c\u003c 8) | SBOX[s1 & 0xff]) ^ rk[k + 2]) >>> 0;\n    b[3] = (((SBOX[s3 >>> 24] \u003c\u003c 24) | (SBOX[(s0 >>> 16) & 0xff] \u003c\u003c 16) | (SBOX[(s1 >>> 8) & 0xff] \u003c\u003c 8) | SBOX[s2 & 0xff]) ^ rk[k + 3]) >>> 0;\n  }\n\n  var GH_LAST4 = [0x0000, 0x1c20, 0x3840, 0x2460, 0x7080, 0x6ca0, 0x48c0, 0x54e0,\n    0xe100, 0xfd20, 0xd940, 0xc560, 0x9180, 0x8da0, 0xa9c0, 0xb5e0];\n\n  function ghashTable(h) {\n    var HT = new Uint32Array(64), v0 = h[0], v1 = h[1], v2 = h[2], v3 = h[3], i, j, t;\n    HT[32] = v0; HT[33] = v1; HT[34] = v2; HT[35] = v3;\n    for (i = 4; i > 0; i >>= 1) {\n      t = (v3 & 1) ? 0xe1000000 : 0;\n      v3 = ((v3 >>> 1) | (v2 \u003c\u003c 31)) >>> 0;\n      v2 = ((v2 >>> 1) | (v1 \u003c\u003c 31)) >>> 0;\n      v1 = ((v1 >>> 1) | (v0 \u003c\u003c 31)) >>> 0;\n      v0 = ((v0 >>> 1) ^ t) >>> 0;\n      HT[i * 4] = v0; HT[i * 4 + 1] = v1; HT[i * 4 + 2] = v2; HT[i * 4 + 3] = v3;\n    }\n    for (i = 2; i \u003c= 8; i *= 2) {\n      for (j = 1; j \u003c i; j++) {\n        HT[(i + j) * 4] = HT[i * 4] ^ HT[j * 4];\n        HT[(i + j) * 4 + 1] = HT[i * 4 + 1] ^ HT[j * 4 + 1];\n        HT[(i + j) * 4 + 2] = HT[i * 4 + 2] ^ HT[j * 4 + 2];\n        HT[(i + j) * 4 + 3] = HT[i * 4 + 3] ^ HT[j * 4 + 3];\n      }\n    }\n    return HT;\n  }\n\n  // y = y * H in GF(2^128)\n  function ghashMul(y, HT) {\n    var z0, z1, z2, z3, rem, n, i, w, byte;\n    n = (y[3] & 0xf) * 4;\n    z0 = HT[n]; z1 = HT[n + 1]; z2 = HT[n + 2]; z3 = HT[n + 3];\n    for (i = 15; i >= 0; i--) {\n      w = y[i >> 2];\n      byte = (w >>> (24 - 8 * (i & 3))) & 0xff;\n      if (i !== 15) {\n        rem = z3 & 0xf;\n        z3 = (z3 >>> 4) | (z2 \u003c\u003c 28); z2 = (z2 >>> 4) | (z1 \u003c\u003c 28); z1 = (z1 >>> 4) | (z0 \u003c\u003c 28);\n        z0 = (z0 >>> 4) ^ (GH_LAST4[rem] \u003c\u003c 16);\n        n = (byte & 0xf) * 4;\n        z0 ^= HT[n]; z1 ^= HT[n + 1]; z2 ^= HT[n + 2]; z3 ^= HT[n + 3];\n      }\n      rem = z3 & 0xf;\n      z3 = (z3 >>> 4) | (z2 \u003c\u003c 28); z2 = (z2 >>> 4) | (z1 \u003c\u003c 28); z1 = (z1 >>> 4) | (z0 \u003c\u003c 28);\n      z0 = (z0 >>> 4) ^ (GH_LAST4[rem] \u003c\u003c 16);\n      n = (byte >>> 4) * 4;\n      z0 ^= HT[n]; z1 ^= HT[n + 1]; z2 ^= HT[n + 2]; z3 ^= HT[n + 3];\n    }\n    y[0] = z0; y[1] = z1; y[2] = z2; y[3] = z3;\n  }\n\n  var YIELD_BYTES = 4 * 1024 * 1024;\n\n  async function ghashUpdate(y, HT, data) {\n    var n = data.length, full = n - (n % 16), i = 0, next = YIELD_BYTES;\n    for (; i \u003c full; i += 16) {\n      y[0] ^= (data[i] \u003c\u003c 24) | (data[i + 1] \u003c\u003c 16) | (data[i + 2] \u003c\u003c 8) | data[i + 3];\n      y[1] ^= (data[i + 4] \u003c\u003c 24) | (data[i + 5] \u003c\u003c 16) | (data[i + 6] \u003c\u003c 8) | data[i + 7];\n      y[2] ^= (data[i + 8] \u003c\u003c 24) | (data[i + 9] \u003c\u003c 16) | (data[i + 10] \u003c\u003c 8) | data[i + 11];\n      y[3] ^= (data[i + 12] \u003c\u003c 24) | (data[i + 13] \u003c\u003c 16) | (data[i + 14] \u003c\u003c 8) | data[i + 15];\n      ghashMul(y, HT);\n      if (i >= next) { next += YIELD_BYTES; await tick(); }\n    }\n    if (full \u003c n) {\n      var pad = new Uint8Array(16);\n      pad.set(data.subarray(full));\n      y[0] ^= (pad[0] \u003c\u003c 24) | (pad[1] \u003c\u003c 16) | (pad[2] \u003c\u003c 8) | pad[3];\n      y[1] ^= (pad[4] \u003c\u003c 24) | (pad[5] \u003c\u003c 16) | (pad[6] \u003c\u003c 8) | pad[7];\n      y[2] ^= (pad[8] \u003c\u003c 24) | (pad[9] \u003c\u003c 16) | (pad[10] \u003c\u003c 8) | pad[11];\n      y[3] ^= (pad[12] \u003c\u003c 24) | (pad[13] \u003c\u003c 16) | (pad[14] \u003c\u003c 8) | pad[15];\n      ghashMul(y, HT);\n    }\n  }\n\n  async function ctrXor(rk, iv, src, dst) {\n    var c0 = ((iv[0] \u003c\u003c 24) | (iv[1] \u003c\u003c 16) | (iv[2] \u003c\u003c 8) | iv[3]) >>> 0;\n    var c1 = ((iv[4] \u003c\u003c 24) | (iv[5] \u003c\u003c 16) | (iv[6] \u003c\u003c 8) | iv[7]) >>> 0;\n    var c2 = ((iv[8] \u003c\u003c 24) | (iv[9] \u003c\u003c 16) | (iv[10] \u003c\u003c 8) | iv[11]) >>> 0;\n    var ctr = 2, b = new Uint32Array(4), n = src.length, i = 0, j, k, w, next = YIELD_BYTES;\n    while (i \u003c n) {\n      b[0] = c0; b[1] = c1; b[2] = c2; b[3] = ctr++;\n      aesBlock(rk, b);\n      k = Math.min(16, n - i);\n      for (j = 0; j \u003c k; j++) {\n        w = b[j >> 2];\n        dst[i + j] = src[i + j] ^ ((w >>> (24 - 8 * (j & 3))) & 0xff);\n      }\n      i += 16;\n      if (i >= next) { next += YIELD_BYTES; await tick(); }\n    }\n    b.fill(0);\n  }\n\n  async function gcmTag(rk, iv, aad, ct) {\n    var h = new Uint32Array(4);\n    aesBlock(rk, h);\n    var HT = ghashTable(h);\n    var y = new Uint32Array(4);\n    await ghashUpdate(y, HT, aad);\n    await ghashUpdate(y, HT, ct);\n    y[0] ^= Math.floor(aad.length / 536870912);\n    y[1] ^= (aad.length \u003c\u003c 3) >>> 0;\n    y[2] ^= Math.floor(ct.length / 536870912);\n    y[3] ^= (ct.length \u003c\u003c 3) >>> 0;\n    ghashMul(y, HT);\n    var j0 = new Uint32Array(4);\n    j0[0] = ((iv[0] \u003c\u003c 24) | (iv[1] \u003c\u003c 16) | (iv[2] \u003c\u003c 8) | iv[3]) >>> 0;\n    j0[1] = ((iv[4] \u003c\u003c 24) | (iv[5] \u003c\u003c 16) | (iv[6] \u003c\u003c 8) | iv[7]) >>> 0;\n    j0[2] = ((iv[8] \u003c\u003c 24) | (iv[9] \u003c\u003c 16) | (iv[10] \u003c\u003c 8) | iv[11]) >>> 0;\n    j0[3] = 1;\n    aesBlock(rk, j0);\n    var tag = new Uint8Array(16);\n    for (var i = 0; i \u003c 16; i++) tag[i] = ((y[i >> 2] ^ j0[i >> 2]) >>> (24 - 8 * (i & 3))) & 0xff;\n    h.fill(0); HT.fill(0);\n    return tag;\n  }\n\n  async function jsGcmEncrypt(key, iv, aad, plain) {\n    var rk = aesExpand256(key);\n    var out = new Uint8Array(plain.length + 16);\n    var ct = out.subarray(0, plain.length);\n    await ctrXor(rk, iv, plain, ct);\n    out.set(await gcmTag(rk, iv, aad, ct), plain.length);\n    rk.fill(0);\n    return out;\n  }\n\n  // Verifies the tag before producing a single byte of plaintext.\n  async function jsGcmDecrypt(key, iv, aad, data) {\n    if (data.length \u003c 16) throw PFError('BAD_PASSWORD', 'Incorrect password.');\n    var rk = aesExpand256(key);\n    var ct = data.subarray(0, data.length - 16);\n    var tag = await gcmTag(rk, iv, aad, ct);\n    var diff = 0;\n    for (var i = 0; i \u003c 16; i++) diff |= tag[i] ^ data[ct.length + i];\n    if (diff !== 0) { rk.fill(0); throw PFError('BAD_PASSWORD', 'Incorrect password.'); }\n    var out = new Uint8Array(ct.length);\n    await ctrXor(rk, iv, ct, out);\n    rk.fill(0);\n    return out;\n  }\n\n  function subtle() {\n    if (opts.forceFallback) return null;\n    return (g.crypto && g.crypto.subtle && typeof g.crypto.subtle.importKey === 'function') ? g.crypto.subtle : null;\n  }\n\n  async function gcmEncrypt(key, iv, aad, plain) {\n    var s = subtle();\n    if (s) {\n      try {\n        var k = await s.importKey('raw', key, { name: 'AES-GCM' }, false, ['encrypt']);\n        return new Uint8Array(await s.encrypt({ name: 'AES-GCM', iv: iv, additionalData: aad, tagLength: 128 }, k, plain));\n      } catch (e) { /* fall through to the embedded implementation */ }\n    }\n    return jsGcmEncrypt(key, iv, aad, plain);\n  }\n\n  async function gcmDecrypt(key, iv, aad, data) {\n    var s = subtle();\n    if (s) {\n      var k = null;\n      try { k = await s.importKey('raw', key, { name: 'AES-GCM' }, false, ['decrypt']); } catch (e) { k = null; }\n      if (k) {\n        try {\n          return new Uint8Array(await s.decrypt({ name: 'AES-GCM', iv: iv, additionalData: aad, tagLength: 128 }, k, data));\n        } catch (e) {\n          if (e && e.name === 'OperationError') throw PFError('BAD_PASSWORD', 'Incorrect password.');\n        }\n      }\n    }\n    return jsGcmDecrypt(key, iv, aad, data);\n  }\n\n  /* ------------------------------------------------------------ container */\n\n  function passwordBytes(password) {\n    return utf8(typeof password.normalize === 'function' ? password.normalize('NFKC') : password);\n  }\n\n  // Strips anything that could act as a path or control sequence.\n  function safeName(name) {\n    var s = String(name == null ? '' : name);\n    s = s.replace(/[\\u0000-\\u001f\\u007f-\\u009f\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]/g, '');\n    s = s.split(/[\\\\/]/).pop();\n    s = s.replace(/[\u003c>:\"|?*]/g, '_').replace(/^\\.+/, '').trim();\n    if (s.length > MAX_NAME) {\n      var dot = s.lastIndexOf('.');\n      var ext = dot > 0 && s.length - dot \u003c= 16 ? s.slice(dot) : '';\n      s = s.slice(0, MAX_NAME - ext.length) + ext;\n    }\n    return s || 'file';\n  }\n\n  function checkKdf(k) {\n    if (!k || k.alg !== 'argon2id' || k.p !== 1 ||\n      !(Number.isInteger(k.m) && k.m >= KDF_LIMITS.mMin && k.m \u003c= KDF_LIMITS.mMax) ||\n      !(Number.isInteger(k.t) && k.t >= KDF_LIMITS.tMin && k.t \u003c= KDF_LIMITS.tMax)) {\n      throw PFError('CORRUPT', 'This file uses settings this page does not support.');\n    }\n  }\n\n  function parseHeader(headerB64) {\n    var bytes, h;\n    try {\n      bytes = b64decodeSmall(String(headerB64).replace(/\\s+/g, ''));\n      h = JSON.parse(fromUtf8(bytes));\n    } catch (e) {\n      throw PFError('CORRUPT', 'This file is damaged or incomplete.');\n    }\n    if (!h || typeof h !== 'object') throw PFError('CORRUPT', 'This file is damaged or incomplete.');\n    if (h.v !== VERSION) throw PFError('CORRUPT', 'This file was made with a newer version of the tool.');\n    checkKdf(h.kdf);\n    var salt, iv;\n    try { salt = b64decodeSmall(h.salt); iv = b64decodeSmall(h.iv); }\n    catch (e) { throw PFError('CORRUPT', 'This file is damaged or incomplete.'); }\n    if (salt.length !== 16 || iv.length !== 12) throw PFError('CORRUPT', 'This file is damaged or incomplete.');\n    if (!(Number.isInteger(h.n) && h.n >= 20)) throw PFError('CORRUPT', 'This file is damaged or incomplete.');\n    return {\n      raw: bytes, kdf: h.kdf, salt: salt, iv: iv, n: h.n,\n      hint: typeof h.hint === 'string' ? h.hint.slice(0, MAX_HINT) : '',\n      name: typeof h.name === 'string' ? safeName(h.name) : ''\n    };\n  }\n\n  /*\n   * lock({ bytes, name, type, password, hint, hideName, template, kdf, onStage })\n   * Returns { parts, outName, size }. `parts` is a list of strings that, joined,\n   * form the protected .html file. Kept as parts so a large file is never\n   * concatenated into one giant string.\n   */\n  async function lock(o) {\n    var stage = o.onStage || function () {};\n    if (typeof o.password !== 'string' || passwordChars(o.password) \u003c MIN_PASSWORD) {\n      throw PFError('WEAK', 'Use a password of at least ' + MIN_PASSWORD + ' characters.');\n    }\n    var tpl = o.template;\n    var a = tpl.indexOf(MARK_HEADER), b = tpl.indexOf(MARK_PAYLOAD);\n    if (a \u003c 0 || b \u003c 0 || b \u003c a) throw PFError('INTERNAL', 'Template is missing its markers.');\n\n    var name = safeName(o.name);\n    var kdf = o.kdf || KDF_DEFAULT;\n    checkKdf(kdf);\n    var salt = randomBytes(16), iv = randomBytes(12);\n    var meta = utf8(JSON.stringify({ name: name, type: String(o.type || 'application/octet-stream').slice(0, 127) }));\n    var header = {\n      v: VERSION, kdf: { alg: 'argon2id', m: kdf.m, t: kdf.t, p: 1 },\n      salt: b64encode(salt), iv: b64encode(iv), n: 4 + meta.length + o.bytes.length + 16\n    };\n    var hint = String(o.hint || '').replace(/[\\u0000-\\u0008\\u000b-\\u001f\\u007f]/g, '').trim().slice(0, MAX_HINT);\n    if (hint) header.hint = hint;\n    if (!o.hideName) header.name = name;\n    var headerBytes = utf8(JSON.stringify(header));\n\n    stage('kdf', 0);\n    await tick();\n    var pw = passwordBytes(o.password);\n    var key = await argon2id(pw, salt, kdf.m, kdf.t, 32, function (f) { stage('kdf', f); });\n    pw.fill(0);\n\n    stage('encrypt', 0);\n    await tick();\n    var inner = new Uint8Array(4 + meta.length + o.bytes.length);\n    inner.set(le32(meta.length), 0);\n    inner.set(meta, 4);\n    inner.set(o.bytes, 4 + meta.length);\n    var sealed;\n    try { sealed = await gcmEncrypt(key, iv, headerBytes, inner); }\n    finally { key.fill(0); inner.fill(0); }\n\n    stage('pack', 0);\n    await tick();\n    var parts = [tpl.slice(0, a), b64encode(headerBytes), tpl.slice(a + MARK_HEADER.length, b)];\n    var enc = b64encodeParts(sealed);\n    for (var i = 0; i \u003c enc.length; i++) { parts.push(enc[i]); parts.push('\\n'); }\n    parts.push(tpl.slice(b + MARK_PAYLOAD.length));\n    var size = 0;\n    for (var j = 0; j \u003c parts.length; j++) size += parts[j].length;\n\n    var outName = o.hideName ? 'protected-file.html' : name + '.html';\n    return { parts: parts, outName: outName, size: size };\n  }\n\n  /*\n   * unlock({ header, payload, password, onStage })\n   * `header` and `payload` are the base64 strings embedded in the file.\n   * Returns { name, type, bytes }. Throws an error with .code:\n   *   BAD_PASSWORD  wrong password, or the file was modified\n   *   CORRUPT       file is damaged, truncated or from a newer version\n   *   MEMORY        device cannot allocate the key derivation memory\n   *   UNSUPPORTED   browser lacks a needed feature\n   */\n  async function unlock(o) {\n    var stage = o.onStage || function () {};\n    var h = parseHeader(o.header);\n    stage('kdf', 0);\n    await tick();\n    var pw = passwordBytes(String(o.password));\n    var key = await argon2id(pw, h.salt, h.kdf.m, h.kdf.t, 32, function (f) { stage('kdf', f); });\n    pw.fill(0);\n\n    stage('decrypt', 0);\n    await tick();\n    var inner;\n    try {\n      var sealed = await b64decode(o.payload, 8 * 1024 * 1024);\n      if (sealed.length !== h.n) {\n        throw PFError('CORRUPT', 'This file is incomplete or damaged. Download it again and retry.');\n      }\n      inner = await gcmDecrypt(key, h.iv, h.raw, sealed);\n    } finally { key.fill(0); }\n\n    var metaLen = (inner[0] | (inner[1] \u003c\u003c 8) | (inner[2] \u003c\u003c 16) | (inner[3] \u003c\u003c 24)) >>> 0;\n    if (inner.length \u003c 4 || metaLen > inner.length - 4 || metaLen > 4096) {\n      throw PFError('CORRUPT', 'This file is damaged or incomplete.');\n    }\n    var meta;\n    try { meta = JSON.parse(fromUtf8(inner.subarray(4, 4 + metaLen))); }\n    catch (e) { throw PFError('CORRUPT', 'This file is damaged or incomplete.'); }\n    return {\n      name: safeName(meta && meta.name),\n      type: safeType(meta && meta.type),\n      bytes: inner.subarray(4 + metaLen)\n    };\n  }\n\n  // Types a browser could render as an active document are downgraded, so an\n  // unlocked file is always saved and never opened inside this page's origin.\n  function safeType(t) {\n    t = String(t || '').toLowerCase().trim();\n    if (!/^[a-z0-9][a-z0-9!#$&^_.+-]*\\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(t)) return 'application/octet-stream';\n    if (/html|xml|svg|javascript|ecmascript/.test(t) && !/officedocument|opendocument/.test(t)) {\n      return 'application/octet-stream';\n    }\n    return t;\n  }\n\n  /* ------------------------------------------------------------ passwords */\n\n  function passwordChars(pw) {\n    var n = 0;\n    for (var i = 0; i \u003c pw.length; i++) {\n      var c = pw.charCodeAt(i);\n      if (c \u003c 0xdc00 || c > 0xdfff) n++;\n    }\n    return n;\n  }\n\n  var COMMON = ['password', 'passw0rd', '12345678', '123456789', '1234567890', 'qwerty', 'qwertyui',\n    'letmein', 'welcome', 'iloveyou', 'admin', 'abc123', 'monkey', 'dragon', 'football', 'baseball',\n    'sunshine', 'princess', 'master', 'shadow', 'superman', 'trustno1', 'changeme', 'secret', 'india',\n    'p@ssword', 'p@ssw0rd', '11111111', '00000000', 'asdfghjk', 'zxcvbnm', 'login', 'default'];\n\n  // Rough guessing-cost estimate in bits. Deliberately pessimistic.\n  function estimateBits(pw) {\n    if (!pw) return 0;\n    var lower = pw.toLowerCase();\n    var pool = 0;\n    if (/[a-z]/.test(pw)) pool += 26;\n    if (/[A-Z]/.test(pw)) pool += 26;\n    if (/[0-9]/.test(pw)) pool += 10;\n    if (/[^a-zA-Z0-9]/.test(pw)) pool += 33;\n    var per = Math.log(pool || 1) / Math.LN2;\n    // Count characters that add information: repeats and straight runs add little.\n    var effective = 0, i;\n    for (i = 0; i \u003c pw.length; i++) {\n      var c = pw.charCodeAt(i), p1 = i > 0 ? pw.charCodeAt(i - 1) : -99, p2 = i > 1 ? pw.charCodeAt(i - 2) : -99;\n      if (c === p1) effective += 0.15;\n      else if (Math.abs(c - p1) === 1 && c - p1 === p1 - p2) effective += 0.2;\n      else if (i > 1 && c === p2) effective += 0.4;\n      else effective += 1;\n    }\n    var bits = effective * per;\n    if (/^[0-9]+$/.test(pw)) bits = Math.min(bits, pw.length * 3.32);\n    for (i = 0; i \u003c COMMON.length; i++) {\n      if (lower.indexOf(COMMON[i]) >= 0) { bits -= COMMON[i].length * per * 0.85; break; }\n    }\n    if (/(19|20)\\d\\d/.test(pw)) bits -= 6;\n    // A single dictionary-looking word with a simple suffix is easy to guess.\n    if (/^[A-Za-z]+[^A-Za-z]{0,6}$/.test(pw)) bits = Math.min(bits, 12 + pw.length * 1.8);\n    return Math.max(0, bits);\n  }\n\n  // level: 0 empty, 1 weak, 2 fair, 3 strong\n  function strength(pw) {\n    var bits = estimateBits(pw || '');\n    var n = passwordChars(pw || '');\n    var level = !pw ? 0 : (n \u003c MIN_PASSWORD || bits \u003c 50) ? 1 : bits \u003c 80 ? 2 : 3;\n    return { bits: bits, level: level, tooShort: n \u003c MIN_PASSWORD };\n  }\n\n  // 4 groups of 5 from a 56-symbol alphabet with no look-alikes: about 116 bits.\n  function generatePassword() {\n    var A = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';\n    var out = '', n = 0, buf, i;\n    while (n \u003c 20) {\n      buf = randomBytes(32);\n      for (i = 0; i \u003c buf.length && n \u003c 20; i++) {\n        if (buf[i] >= 224) continue; // 224 = 4 * 56, keeps the draw unbiased\n        if (n > 0 && n % 5 === 0) out += '-';\n        out += A.charAt(buf[i] % 56);\n        n++;\n      }\n    }\n    return out;\n  }\n\n  function formatSize(n) {\n    if (n \u003c 1024) return n + ' B';\n    if (n \u003c 1048576) return (n / 1024).toFixed(n \u003c 10240 ? 1 : 0) + ' KB';\n    if (n \u003c 1073741824) return (n / 1048576).toFixed(n \u003c 10485760 ? 2 : 1) + ' MB';\n    return (n / 1073741824).toFixed(2) + ' GB';\n  }\n\n  function supported() {\n    return !!(g.crypto && typeof g.crypto.getRandomValues === 'function' &&\n      typeof Uint32Array !== 'undefined' && typeof TextEncoder !== 'undefined' &&\n      typeof Promise !== 'undefined' && typeof Blob !== 'undefined' &&\n      g.URL && typeof g.URL.createObjectURL === 'function');\n  }\n\n  return {\n    VERSION: VERSION, KDF_DEFAULT: KDF_DEFAULT, MIN_PASSWORD: MIN_PASSWORD, MAX_HINT: MAX_HINT,\n    MARK_HEADER: MARK_HEADER, MARK_PAYLOAD: MARK_PAYLOAD,\n    lock: lock, unlock: unlock, parseHeader: parseHeader,\n    strength: strength, generatePassword: generatePassword, formatSize: formatSize,\n    safeName: safeName, supported: supported, options: opts,\n    _t: {\n      blake2b: blake2b, argon2id: argon2id, jsGcmEncrypt: jsGcmEncrypt, jsGcmDecrypt: jsGcmDecrypt,\n      b64encode: b64encode, b64decode: b64decode, safeType: safeType, passwordBytes: passwordBytes\n    }\n  };\n})();\n\u003c/script>\n\u003cscript>\n(function () {\n  'use strict';\n  function $(id) { return document.getElementById(id); }\n  $('nojs').hidden = true;\n  $('app').hidden = false;\n\n  function fatal(title, text) {\n    $('view-lock').hidden = true;\n    $('view-fatal').hidden = false;\n    if (title) $('fatal-title').textContent = title;\n    if (text) $('fatal-text').textContent = text;\n  }\n\n  if (typeof PF === 'undefined' || !PF.supported()) { fatal(); return; }\n\n  var header;\n  try { header = PF.parseHeader($('pf-h').textContent); }\n  catch (e) { fatal('This file cannot be opened', e.message); return; }\n\n  $('foot').hidden = false;\n  if (header.name) { $('fname').textContent = header.name; document.title = header.name + ' (protected)'; }\n  $('fsize').textContent = 'Encrypted, ' + PF.formatSize(header.n);\n  if (header.hint) { $('hint-text').textContent = header.hint; $('hint').hidden = false; }\n\n  var pw = $('pw'), go = $('go'), busy = false, blobUrl = null, saveName = 'file';\n\n  if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {\n    try { pw.focus(); } catch (e) {}\n  }\n\n  $('eye').addEventListener('click', function () {\n    var show = pw.type === 'password';\n    pw.type = show ? 'text' : 'password';\n    $('eye-icon').setAttribute('href', show ? '#i-eye-off' : '#i-eye');\n    this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');\n    this.setAttribute('aria-pressed', show ? 'true' : 'false');\n    pw.focus();\n  });\n\n  function setBusy(on, text) {\n    busy = on;\n    pw.disabled = on; go.disabled = on; $('eye').disabled = on;\n    $('go-spin').hidden = !on; $('go-icon').style.display = on ? 'none' : '';\n    $('go-text').textContent = text || (on ? 'Unlocking...' : 'Unlock file');\n    $('prog').hidden = !on;\n    if (!on) $('prog-fill').style.width = '0';\n  }\n\n  function showError(msg, shake) {\n    $('err-text').textContent = msg;\n    $('err').hidden = false;\n    var f = $('pw-field');\n    f.classList.add('bad');\n    if (shake) {\n      f.classList.remove('shake');\n      void f.offsetWidth;\n      f.classList.add('shake');\n    }\n  }\n\n  function clearError() {\n    $('err').hidden = true;\n    $('pw-field').classList.remove('bad');\n  }\n\n  function save() {\n    var a = document.createElement('a');\n    a.href = blobUrl; a.download = saveName; a.rel = 'noopener';\n    a.style.display = 'none';\n    document.body.appendChild(a);\n    a.click();\n    setTimeout(function () { document.body.removeChild(a); }, 0);\n  }\n\n  function whenLoaded() {\n    return new Promise(function (resolve) {\n      if (document.readyState !== 'loading') resolve();\n      else document.addEventListener('DOMContentLoaded', function () { resolve(); });\n    });\n  }\n\n  async function unlock() {\n    if (busy) return;\n    if (!pw.value) { showError('Enter the password.', true); pw.focus(); return; }\n    clearError();\n    setBusy(true);\n    try {\n      await whenLoaded();\n      var data = $('pf-p'), end = $('pf-end');\n      if (!data || !end) {\n        var e0 = new Error('This file is incomplete. Download it again and retry.');\n        e0.code = 'CORRUPT';\n        throw e0;\n      }\n      var res = await PF.unlock({\n        header: $('pf-h').textContent, payload: data.textContent, password: pw.value,\n        onStage: function (stage, f) {\n          if (stage === 'kdf') $('prog-fill').style.width = Math.round(f * 85) + '%';\n          else { $('prog-fill').style.width = '92%'; $('go-text').textContent = 'Decrypting...'; }\n        }\n      });\n      pw.value = '';\n      saveName = res.name;\n      blobUrl = URL.createObjectURL(new Blob([res.bytes], { type: res.type }));\n      setBusy(false);\n      $('form').hidden = true;\n      $('badge').classList.add('ok');\n      $('badge-icon').setAttribute('href', '#i-check');\n      $('title').textContent = 'File unlocked';\n      $('sub').textContent = 'Saved as ' + res.name + ' (' + PF.formatSize(res.bytes.length) + ').';\n      $('meta').hidden = true;\n      $('hint').hidden = true;\n      $('done').hidden = false;\n      save();\n    } catch (e) {\n      setBusy(false);\n      if (e && e.code === 'BAD_PASSWORD') {\n        showError('Incorrect password. Please try again.', true);\n        pw.focus(); pw.select();\n      } else if (e && e.code === 'CORRUPT') {\n        showError(e.message, false);\n      } else if (e && e.code === 'MEMORY') {\n        showError(e.message, false);\n      } else if (e && e.code === 'UNSUPPORTED') {\n        fatal();\n      } else {\n        showError('Could not unlock the file on this device. Try a desktop browser.', false);\n      }\n    }\n  }\n\n  go.addEventListener('click', unlock);\n  pw.addEventListener('keydown', function (ev) {\n    if (ev.key === 'Enter' || ev.keyCode === 13) { ev.preventDefault(); unlock(); }\n  });\n  pw.addEventListener('input', clearError);\n  $('again').addEventListener('click', function (ev) { ev.preventDefault(); if (blobUrl) save(); });\n})();\n\u003c/script>\n\u003cscript type=\"application/octet-stream\" id=\"pf-p\">{{PF_PAYLOAD}}\u003c/script>\n\u003cscript type=\"application/octet-stream\" id=\"pf-end\">1\u003c/script>\n\u003c/body>\n\u003c/html>\n";
+  var WARN_BYTES = 50 * 1024 * 1024;
+  var MAX_BYTES = 256 * 1024 * 1024;
+
+  function $(id) { return document.getElementById(id); }
+  $('nojs').hidden = true;
+  $('app').hidden = false;
+  if (typeof PF === 'undefined' || !PF.supported()) {
+    $('view-form').hidden = true; $('view-fatal').hidden = false; return;
+  }
+  $('how').hidden = false;
+
+  var file = null, busy = false, outUrl = null, outName = '';
+  var pw = $('pw'), pw2 = $('pw2'), drop = $('drop'), input = $('file'), go = $('go');
+
+  /* ---------- file ---------- */
+  function setFile(f) {
+    file = f || null;
+    $('err').hidden = true;
+    $('size-warn').hidden = true;
+    if (!file) {
+      drop.hidden = false; $('pill').hidden = true; input.value = '';
+      refresh(); return;
+    }
+    drop.hidden = true; $('pill').hidden = false;
+    $('f-name').textContent = file.name || 'file';
+    $('f-name').title = file.name || '';
+    $('f-size').textContent = PF.formatSize(file.size);
+    if (file.size > MAX_BYTES) {
+      $('size-warn-text').textContent = 'This file is larger than 256 MB, which is more than a browser can unlock reliably. Choose a smaller file or split it first.';
+      $('size-warn').className = 'note bad'; $('size-warn').hidden = false;
+    } else if (file.size > WARN_BYTES) {
+      $('size-warn-text').textContent = 'Files over 50 MB can be slow and may not unlock on phones or older computers. It will still work on most desktops.';
+      $('size-warn').className = 'note warn'; $('size-warn').hidden = false;
+    }
+    refresh();
+  }
+
+  drop.addEventListener('click', function () { if (!busy) input.click(); });
+  drop.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!busy) input.click(); }
+  });
+  input.addEventListener('change', function () { if (input.files && input.files[0]) setFile(input.files[0]); });
+  $('f-remove').addEventListener('click', function () { if (!busy) { setFile(null); drop.focus(); } });
+
+  var depth = 0;
+  function hasFiles(e) {
+    var t = e.dataTransfer && e.dataTransfer.types;
+    if (!t) return false;
+    for (var i = 0; i < t.length; i++) if (t[i] === 'Files') return true;
+    return false;
+  }
+  // Handled on the whole window so a near miss never navigates away from the page.
+  window.addEventListener('dragenter', function (e) { if (hasFiles(e)) { e.preventDefault(); depth++; drop.classList.add('over'); } });
+  window.addEventListener('dragover', function (e) { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = busy ? 'none' : 'copy'; } });
+  window.addEventListener('dragleave', function (e) { if (hasFiles(e)) { depth = Math.max(0, depth - 1); if (!depth) drop.classList.remove('over'); } });
+  window.addEventListener('drop', function (e) {
+    e.preventDefault(); depth = 0; drop.classList.remove('over');
+    if (busy || !$('view-done').hidden) return;
+    var fs = e.dataTransfer && e.dataTransfer.files;
+    if (fs && fs.length) {
+      setFile(fs[0]);
+      if (fs.length > 1) showError('Only one file at a time. To send several, zip them first.');
+    }
+  });
+
+  /* ---------- password ---------- */
+  var TIPS = ['Longer is stronger. A few random words work well.',
+    'Easy to guess. Add length, or use the generator.',
+    'Decent. A few more characters would make it strong.',
+    'Strong password.'];
+  var LABELS = ['', 'Weak', 'Fair', 'Strong'];
+
+  function refresh() {
+    var s = PF.strength(pw.value);
+    $('meter').setAttribute('data-l', s.level);
+    $('meter-label').textContent = LABELS[s.level];
+    $('meter-label').setAttribute('data-l', s.level);
+    $('meter-tip').textContent = (pw.value && s.tooShort) ? 'Use at least ' + PF.MIN_PASSWORD + ' characters.' : TIPS[s.level];
+    var match = pw.value.length > 0 && pw.value === pw2.value;
+    var mismatch = pw2.value.length > 0 && !match;
+    $('pw2-err').hidden = !mismatch;
+    $('pw2-ok').hidden = !match;
+    $('pw2-field').classList.toggle('bad', mismatch);
+    $('copy').disabled = busy || !pw.value;
+    go.disabled = busy || !file || file.size > MAX_BYTES || s.tooShort || !match;
+    return { s: s, match: match };
+  }
+  pw.addEventListener('input', refresh);
+  pw2.addEventListener('input', refresh);
+
+  function setVisible(show) {
+    pw.type = pw2.type = show ? 'text' : 'password';
+    $('eye-icon').setAttribute('href', show ? '#i-eye-off' : '#i-eye');
+    $('eye').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    $('eye').setAttribute('aria-pressed', show ? 'true' : 'false');
+  }
+  $('eye').addEventListener('click', function () { setVisible(pw.type === 'password'); pw.focus(); });
+
+  var toastTimer = null;
+  function toast(text) {
+    $('toast-text').textContent = text;
+    $('toast').classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { $('toast').classList.remove('show'); }, 1800);
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; }
+    } catch (e) { /* fall back below */ }
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  $('gen').addEventListener('click', async function () {
+    var p = PF.generatePassword();
+    pw.value = p; pw2.value = p;
+    setVisible(true);
+    refresh();
+    toast((await copyText(p)) ? 'Generated and copied!' : 'Generated. Copy it before you continue.');
+  });
+  $('copy').addEventListener('click', async function () {
+    if (!pw.value) return;
+    toast((await copyText(pw.value)) ? 'Copied!' : 'Could not copy. Select the password and copy it manually.');
+  });
+
+  /* ---------- options ---------- */
+  $('hint').addEventListener('input', function () { $('hint-count').textContent = this.value.length + '/200'; });
+
+  /* ---------- run ---------- */
+  function showError(msg) { $('err-text').textContent = msg; $('err').hidden = false; }
+
+  function setBusy(on) {
+    busy = on;
+    ['pw', 'pw2', 'eye', 'gen', 'hide', 'hint', 'f-remove'].forEach(function (id) { $(id).disabled = on; });
+    $('go-spin').hidden = !on; $('go-icon').style.display = on ? 'none' : '';
+    $('prog').hidden = !on;
+    if (!on) { $('go-text').textContent = 'Protect file'; $('prog-fill').style.width = '0'; }
+    refresh();
+  }
+
+  function save() {
+    var a = document.createElement('a');
+    a.href = outUrl; a.download = outName; a.rel = 'noopener'; a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); }, 0);
+  }
+
+  go.addEventListener('click', async function () {
+    if (busy) return;
+    var st = refresh();
+    if (!file || st.s.tooShort || !st.match) return;
+    $('err').hidden = true;
+    setBusy(true);
+    $('go-text').textContent = 'Reading file...';
+    try {
+      var bytes = new Uint8Array(await file.arrayBuffer());
+      var res = await PF.lock({
+        bytes: bytes, name: file.name, type: file.type, password: pw.value,
+        hint: $('hint').value, hideName: $('hide').checked, template: TEMPLATE,
+        onStage: function (stage, f) {
+          if (stage === 'kdf') { $('go-text').textContent = 'Deriving key...'; $('prog-fill').style.width = Math.round(5 + f * 65) + '%'; }
+          else if (stage === 'encrypt') { $('go-text').textContent = 'Encrypting file...'; $('prog-fill').style.width = '80%'; }
+          else { $('go-text').textContent = 'Ready!'; $('prog-fill').style.width = '100%'; }
+        }
+      });
+      var blob = new Blob(res.parts, { type: 'text/html' });
+      if (outUrl) URL.revokeObjectURL(outUrl);
+      outUrl = URL.createObjectURL(blob);
+      outName = res.outName;
+      $('r-in-name').textContent = file.name; $('r-in-name').title = file.name;
+      $('r-in-size').textContent = PF.formatSize(file.size);
+      $('r-out-name').textContent = outName; $('r-out-name').title = outName;
+      $('r-out-size').textContent = PF.formatSize(blob.size);
+      pw.value = ''; pw2.value = '';
+      setVisible(false);
+      await new Promise(function (r) { setTimeout(r, 350); });
+      setBusy(false);
+      $('view-form').hidden = true; $('view-done').hidden = false;
+      $('r-reset').focus();
+      save();
+    } catch (e) {
+      setBusy(false);
+      if (e && e.code === 'MEMORY') showError('Not enough memory on this device to protect the file. Close other tabs and try again.');
+      else if (e && (e.code === 'WEAK' || e.code === 'UNSUPPORTED')) showError(e.message);
+      else showError('Could not protect this file. It may be too large for this device, or it could not be read.');
+    }
+  });
+
+  $('r-again').addEventListener('click', function (e) { e.preventDefault(); if (outUrl) save(); });
+  $('r-reset').addEventListener('click', function () {
+    if (outUrl) { URL.revokeObjectURL(outUrl); outUrl = null; }
+    $('hint').value = ''; $('hint-count').textContent = '0/200'; $('hide').checked = false;
+    setFile(null);
+    $('view-done').hidden = true; $('view-form').hidden = false;
+    drop.focus();
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
