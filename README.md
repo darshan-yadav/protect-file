@@ -80,6 +80,24 @@ Read this before you rely on it.
 
 Files up to 50 MB work well everywhere. Larger files may not unlock on phones. 256 MB is the hard limit.
 
+## When you need more
+
+A password-only file has hard limits. None of them can be fixed inside the file, because the file has nothing to check in with.
+
+| You want to | Why this tool cannot do it |
+| :--- | :--- |
+| Take a file back after sending it | The recipient holds a complete copy and the password |
+| Make access expire | Nothing in the file can enforce a date |
+| See who opened it, and when | It opens offline, so no record exists anywhere |
+| Give different people different rights, such as view only or no forwarding | Anyone with the password gets the whole file |
+| Lock out someone who is guessing passwords | Guessing happens on their machine, out of reach |
+
+Controls like these need a policy server that the file contacts before it opens. The category is called enterprise digital rights management (EDRM). If your files need revocation, expiry or an audit trail, that is the kind of product to look for.
+
+## Ask for a feature
+
+Tell me what you need this to do. [Open a feature request](https://github.com/darshan-yadav/protect-file/issues/new?template=feature_request.md) and describe the situation you are in, even if you suspect it is beyond what an offline file can do. Requests like "can I revoke a file?" or "can I see who opened it?" are useful: I will say plainly what this design can and cannot do, and what would.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

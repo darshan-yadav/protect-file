@@ -168,6 +168,9 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;j
 details summary::-webkit-details-marker{display:none}
 details ul{margin:4px 0 0;padding-left:20px;display:grid;gap:8px;line-height:1.5}
 details b{color:var(--text);font-weight:600}
+details p{margin:8px 0 0;line-height:1.5}
+details a{color:var(--accent)}
+details+details{margin-top:0}
 </style>
 </head>
 <body>
@@ -300,6 +303,20 @@ details b{color:var(--text);font-weight:600}
     <li><b>Not hidden:</b> the approximate size of the file, your note, and the filename unless you choose to hide it.</li>
     <li>Prefer the command line? <a href="https://github.com/darshan-yadav/protect-file">Get the CLI</a>, which produces the same files.</li>
   </ul>
+</details>
+
+<details id="more" hidden>
+  <summary><svg class="icon" style="width:16px;height:16px"><use href="#i-spark"/></svg>When you need more</summary>
+  <p>A password-only file cannot do these things, because it has nothing to check in with:</p>
+  <ul>
+    <li><b>Take a file back</b> after you have sent it.</li>
+    <li><b>Make access expire</b> on a date.</li>
+    <li><b>See who opened it</b>, and when.</li>
+    <li><b>Give different people different rights</b>, such as view only or no forwarding.</li>
+    <li><b>Lock out someone</b> who is guessing passwords.</li>
+  </ul>
+  <p>Controls like these need a policy server that the file contacts before it opens. The category is called enterprise digital rights management (EDRM).</p>
+  <p><b>Need something this tool does not do?</b> <a href="https://github.com/darshan-yadav/protect-file/issues/new?template=feature_request.md">Ask for a feature</a>. Describe your situation, even if it sounds out of reach for an offline file.</p>
 </details>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><svg class="icon"><use href="#i-check"/></svg><span id="toast-text">Copied!</span></div>
@@ -1194,6 +1211,7 @@ var PF = (function () {
     $('view-form').hidden = true; $('view-fatal').hidden = false; return;
   }
   $('how').hidden = false;
+  $('more').hidden = false;
 
   var file = null, busy = false, outUrl = null, outName = '';
   var pw = $('pw'), pw2 = $('pw2'), drop = $('drop'), input = $('file'), go = $('go');
